@@ -52,6 +52,9 @@ the project scope.
 
 ## Running locally
 
+For the CA2 cloud setup, see [Deploying on Render](DEPLOYMENT.md). The Docker
+Compose guide below remains the local development and demonstration setup.
+
 This guide starts from a fresh clone and an empty database volume. Docker Desktop
 (or Docker Engine) must be running in Linux-container mode with Docker Compose v2.
 No host Python, PostgreSQL or GIS installation is needed. Allow ports **8000** and
@@ -338,6 +341,7 @@ duration. See [routing tests](FRONTEND_TESTING.md#walking-route-verification) an
 ## Project documentation
 
 - [Architecture and request flow](ARCHITECTURE.md)
+- [Cloud deployment, verification and rollback](DEPLOYMENT.md)
 - [Database schema and spatial indexes](DATABASE_SCHEMA.md)
 - [API endpoints and spatial-query demonstrations](API.md)
 - [User guide and browser checks](FRONTEND_TESTING.md)

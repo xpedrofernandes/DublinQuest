@@ -40,7 +40,7 @@ Every guest object lookup is filtered by the owner UUID held in the server-side 
 
 Input geometry is strict 2D GeoJSON; source attribution and owner fields are not client-writable. SQL buffer arguments are parameterized. ORM filtering, escaped text/DOM construction, bounded parameters, no-store quest responses and same-origin requests reduce common injection/data-leak risks. ORS responses are whitelisted; upstream error bodies and credentials are not relayed or logged by the routing helper.
 
-This is a loopback HTTP deployment, not a public HTTPS production service. `DEBUG=False`, non-root Gunicorn, explicit hosts, password validation, restricted database role and private secrets are configured. Four HTTPS-related Django deployment warnings remain intentional for local HTTP; TLS, HSTS and secure-cookie deployment require a properly configured HTTPS endpoint. Formal security, WCAG compliance and load testing have not been assessed.
+The Compose setup uses loopback HTTP. `DEBUG=False`, non-root Gunicorn, explicit hosts, password validation, restricted database role and private secrets are configured. Four HTTPS-related Django deployment warnings remain intentional for local HTTP. The separate [cloud deployment configuration](DEPLOYMENT.md) enables HTTPS redirects, HSTS, secure cookies and database TLS. Forwarded protocol headers are trusted only by explicit opt-in behind a verified hosting proxy. Formal security, WCAG compliance and load testing have not been assessed.
 
 ## Relationship to the module
 

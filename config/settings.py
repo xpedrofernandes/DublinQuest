@@ -8,9 +8,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["SECRET_KEY"]
 ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = [host.strip() for host in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
+HTTPS_ENABLED = os.environ.get("HTTPS_ENABLED", "False").lower() == "true"
+# Opt in only when the hosting proxy replaces this header and direct ingress is blocked.
+TRUST_PROXY_SSL_HEADER = os.environ.get("TRUST_PROXY_SSL_HEADER", "False").lower() == "true"
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if TRUST_PROXY_SSL_HEADER else None
+USE_X_FORWARDED_HOST = False
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
 
 INSTALLED_APPS = [
+    "config.apps.ConfigConfig",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -57,7 +64,15 @@ DATABASES = {"default": {
     "PORT": os.environ.get("DATABASE_PORT", "5432"),
     "CONN_MAX_AGE": 60,
     "CONN_HEALTH_CHECKS": True,
+    # Render's private endpoint supports TLS with sslmode=require. Local Compose
+    # retains libpq's existing prefer behaviour; no local TLS setup is required.
+    "OPTIONS": {
+        "sslmode": os.environ.get("DATABASE_SSLMODE", "require" if HTTPS_ENABLED else "prefer"),
+        "connect_timeout": 5,
+    },
 }}
+if os.environ.get("DATABASE_SSLROOTCERT"):
+    DATABASES["default"]["OPTIONS"]["sslrootcert"] = os.environ["DATABASE_SSLROOTCERT"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -87,9 +102,18 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 # OSM tiles need a Referer. Cross-origin requests share only our origin, not
 # page paths/query strings; HTTPS-to-HTTP requests still send no referrer.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
-# Local demonstration uses HTTP. Enable these only behind correctly configured HTTPS.
-SESSION_COOKIE_SECURE = os.environ.get("HTTPS_ENABLED", "False").lower() == "true"
+# Local HTTP remains the default. Cloud HTTPS protects sessions and redirects users.
+SESSION_COOKIE_SECURE = HTTPS_ENABLED
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+SECURE_SSL_REDIRECT = HTTPS_ENABLED
+# Internal probes must execute the database check rather than return a redirect.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "3600" if HTTPS_ENABLED else "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+# HSTS is deliberately limited to this host, without a browser preload commitment.
+# Keep every other deployment warning active, including weak secrets/cookie settings.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"] if HTTPS_ENABLED else []
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
     "EXCEPTION_HANDLER": "places.api_errors.api_exception_handler",
