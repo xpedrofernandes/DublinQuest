@@ -8,6 +8,7 @@
   let map, startMarker, radiusLayer, adventureLayer, spatialLayer, walkingLayer, straightLayer;
   let live;
   let rewards = null;
+  let rewardTimer;
   const walkingCache = new Map();
   const stopMarkers = new Map();
   const mobileLayout = window.matchMedia('(max-width: 700px)');
@@ -40,10 +41,12 @@
     $('map-edit').hidden = !active;
     $('map-route-summary').hidden = !active;
     const slot = mobileLayout.matches ? $('mobile-next-slot') : $('journey-next-slot');
-    if ($('next-discovery').parentElement !== slot) slot.append($('next-discovery'));
-    const liveSlot = mobileLayout.matches ? $('mobile-live-slot') : $('journey-live-slot');
-    if ($('live-adventure').parentElement !== liveSlot) liveSlot.append($('live-adventure'));
-    for (const id of ['mobile-next-slot', 'mobile-live-slot']) $(id).hidden = !exploring || editingQuest || !active;
+    if ($('quest-guidance').parentElement !== slot) slot.append($('quest-guidance'));
+    const overviewSlot = mobileLayout.matches ? $('mobile-overview-slot') : $('journey-overview-slot');
+    if ($('quest-overview').parentElement !== overviewSlot) overviewSlot.append($('quest-overview'));
+    $('quest-guidance').hidden = !exploring || editingQuest || !active;
+    $('mobile-next-slot').hidden = !exploring || editingQuest || !active;
+    $('mobile-overview-slot').hidden = !exploring || editingQuest || !active;
     requestAnimationFrame(() => map.invalidateSize({pan: false}));
   }
   // Navigation changes presentation only; the map, quest and route cache survive.
@@ -82,6 +85,10 @@
     $('feedback').classList.toggle('error', error);
     if (error) $('feedback').focus();
   }
+  function clearRewardFeedback() {
+    clearTimeout(rewardTimer);
+    $('reward-feedback').textContent = '';
+  }
   function showRewards(data) {
     if (!data) return;
     rewards = data;
@@ -102,8 +109,10 @@
     }
     if ('xp_awarded' in data) {
       const unlocked = data.achievements.filter(item => data.new_achievements.includes(item.code)).map(item => item.title);
-      $('reward-feedback').textContent = [data.xp_awarded ? `+${data.xp_awarded} XP earned.` : 'No additional XP: this location was already rewarded.',
+      clearRewardFeedback();
+      $('reward-feedback').textContent = [data.xp_awarded ? `+${data.xp_awarded} XP earned.` : 'Already in your discoveries — no extra XP.',
         unlocked.length ? `Achievement unlocked: ${unlocked.join(', ')}.` : ''].filter(Boolean).join(' ');
+      rewardTimer = setTimeout(clearRewardFeedback, 8000);
     }
   }
   async function refreshRewards() {
@@ -247,7 +256,7 @@
     }
     state.geometryKey = geometryKey;
     state.adventure = adventure;
-    $('reward-feedback').textContent = '';
+    clearRewardFeedback();
     if (rewards) $('quest-xp').textContent = `${rewards.total_xp} total XP · ${rewards.unique_gps_locations} unique GPS discoveries`;
     live?.render(adventure, changed);
     adventureLayer.clearLayers();
@@ -274,18 +283,20 @@
     $('distance-summary').textContent = `${metres(adventure.total_distance_m)} of straight-line connections`;
     $('adventure-warnings').textContent = adventure.warnings.join(' ');
     $('adventure-warnings').hidden = !adventure.warnings.length;
-    $('quest-stop-count').textContent = `${adventure.stops.length} discoveries`;
+    $('quest-stop-count').textContent = `${adventure.stops.length} stops`;
     $('progress-label').textContent = `${adventure.progress.visited} of ${adventure.progress.total} marked visited · ${adventure.progress.percent}%`;
     $('adventure-progress').value = adventure.progress.percent;
     $('completion').hidden = !adventure.progress.complete;
-    $('completion-detail').textContent = `You marked all ${adventure.stops.length} stops visited. Your quest is saved for this browser.`;
+    const gpsVisits = adventure.stops.filter(stop => stop.visited && stop.gps_checked_in).length;
+    $('completion-detail').textContent = `${adventure.stops.length} of ${adventure.stops.length} stops visited · ${gpsVisits} GPS-assisted check-ins. Saved in this browser.`;
     $('journey-link').hidden = false;
     // "Next" is the first unchecked stop in the sequence, never GPS position.
     const nextStop = adventure.stops.find(stop => !stop.visited);
     $('next-discovery').hidden = !nextStop;
     if (nextStop) {
       $('next-name').textContent = nextStop.place.properties.name;
-      $('next-description').textContent = `Stop ${nextStop.position} · ${labels[nextStop.place.properties.category]} · First stop not yet marked visited`;
+      $('next-label').textContent = `UP NEXT · STOP ${String(nextStop.position).padStart(2, '0')}`;
+      $('next-description').textContent = `${labels[nextStop.place.properties.category]} · Next unvisited stop`;
       $('next-map').onclick = () => focusStop(nextStop);
       $('quick-visit').onclick = () => {
         lastQuickStop = nextStop.id;
@@ -300,9 +311,9 @@
       const feature = stop.place, properties = feature.properties;
       const [stopLng, stopLat] = feature.geometry.coordinates;
       const isNext = nextStop && stop.id === nextStop.id;
-      const statusLabel = stop.visited ? 'Visited' : isNext ? 'Next discovery' : 'Upcoming';
+      const statusLabel = stop.visited ? (stop.gps_checked_in ? 'GPS-assisted check-in' : 'Marked visited') : isNext ? 'Next stop' : 'Upcoming';
       const contentPopup = popup(feature, `${stop.position}. ${properties.name}`);
-      contentPopup.append(node('p', `${statusLabel} · ${stop.gps_checked_in ? 'GPS-assisted check-in; reported position, not proof of attendance.' : 'completion is user-reported.'}`));
+      contentPopup.append(node('p', `${statusLabel}${stop.visited ? ' · visits do not prove physical attendance.' : ''}`));
       const visitButton = button(stop.visited ? 'Mark unvisited' : 'Mark visited', () => updateStop(adventure, stop, !stop.visited, null, true), 'btn btn-outline-dark popup-visit');
       contentPopup.append(visitButton);
       const marker = L.marker([stopLat, stopLng], {
@@ -327,13 +338,16 @@
       statusIcon.setAttribute('aria-hidden', 'true');
       status.append(statusIcon, node('span', stop.visited ? 'Visited' : isNext ? 'Next stop' : 'Upcoming'));
       cardHeading.append(node('span', labels[properties.category], `category-badge ${properties.category}`), status);
-      content.append(cardHeading, node('h3', properties.name), node('p', properties.description || 'No description supplied by the source dataset.'));
+      content.append(cardHeading, node('h3', properties.name));
       if (stop.visited) content.append(node('p', stop.gps_checked_in
         ? 'GPS-assisted check-in · reported position'
-        : 'Manual / earlier progress · marking visited does not earn XP', 'visit-method'));
-      if (properties.artist) content.append(node('p', `Artist: ${properties.artist}`));
-      if (properties.category === 'park') content.append(node('p', 'Representative point within the park; not a verified entrance.'));
-      content.append(node('p', `${metres(stop.distance_from_start_m)} from start · ${metres(stop.distance_from_previous_m)} from previous stop (straight line)`));
+        : 'Manual / earlier visit · no current GPS check-in', 'visit-method'));
+      content.append(node('p', `${metres(stop.distance_from_previous_m)} from ${stop.position === 1 ? 'start' : 'previous stop'} · straight line`, 'stop-distance'));
+      const detail = node('details', undefined, 'stop-details');
+      detail.append(node('summary', 'About this stop'), node('p', properties.description || 'No description supplied by the source dataset.'));
+      if (properties.artist) detail.append(node('p', `Artist: ${properties.artist}`));
+      if (properties.category === 'park') detail.append(node('p', 'Representative point within the park; not a verified entrance.'));
+      detail.append(node('p', `${metres(stop.distance_from_start_m)} from start · straight line`), sourceDetails(feature));
       const controls = node('div', undefined, 'stop-controls');
       const label = node('label', undefined, 'visit-toggle');
       const checkbox = node('input'); checkbox.type = 'checkbox'; checkbox.checked = stop.visited;
@@ -341,7 +355,7 @@
       checkbox.addEventListener('change', () => updateStop(adventure, stop, checkbox.checked, checkbox));
       label.append(checkbox, node('span', stop.visited ? 'Marked visited' : 'Mark visited'));
       controls.append(label, button('Show on map', () => focusStop(stop)));
-      content.append(controls, sourceDetails(feature)); card.append(content); list.append(card);
+      content.append(controls, detail); card.append(content); list.append(card);
     }
     if (changed || focus || openWalking) { editingQuest = false; activity = 'explore'; }
     arrangeQuest();
@@ -589,6 +603,7 @@
     });
     adventureLayer = L.featureGroup().addTo(map); spatialLayer = L.featureGroup().addTo(map); walkingLayer = L.featureGroup().addTo(map);
     live = window.DublinQuestLive.create({map, api, run, renderAdventure, refreshSaved, showRewards, tell, isBusy: () => state.busy});
+    $('dismiss-reward').addEventListener('click', clearRewardFeedback);
     document.querySelectorAll('[data-activity]').forEach(link => link.addEventListener('click', event => {
       event.preventDefault(); showActivity(link.dataset.activity);
     }));

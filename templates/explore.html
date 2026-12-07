@@ -51,7 +51,7 @@
         <div id="park-results" class="search-results"></div>
       </section>
     <aside class="builder-panel panel" id="builder" tabindex="-1" aria-labelledby="builder-title">
-      <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Where will you explore?</h2><p class="builder-step"><span aria-hidden="true">01</span> Choose your start</p>
+      <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Find your Dublin.</h2><p class="builder-intro">Art around the corner. Stories along the river. A quest shaped by you.</p><p class="builder-step"><span aria-hidden="true">01</span> Choose your start</p>
       <form id="place-search-form" role="search">
         <label for="place-search" class="form-label">Find a starting place</label>
         <div class="input-group"><input id="place-search" class="form-control" type="search" maxlength="100" placeholder="Type a place name…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-describedby="search-help search-status" required><button class="btn btn-outline-dark" type="submit">Search</button></div>
@@ -81,21 +81,27 @@
     </aside>
       <section id="adventure-section" class="panel adventure-panel" tabindex="-1" aria-labelledby="adventure-heading" hidden>
         <div class="journey-toolbar"><button id="edit-quest" type="button" class="btn btn-outline-dark">Edit quest</button><button id="quest-data" type="button" class="text-button">Spatial tools</button></div>
-        <div class="quest-header">
+        <div id="journey-overview-slot"><div id="quest-overview" class="quest-header">
           <div class="quest-heading-row"><div><p class="eyebrow">YOUR DUBLIN QUEST</p><h2 id="adventure-heading" tabindex="-1"></h2></div></div>
           <div class="quest-facts"><span id="quest-stop-count"></span><span id="route-type">Straight-line sequence</span><span id="distance-summary"></span></div>
-          <p id="quest-xp" class="quest-xp"></p><p id="reward-feedback" class="reward-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
-          <div class="progress-heading"><label for="adventure-progress">Your journey so far</label><span id="progress-label" role="status" aria-live="polite" aria-atomic="true"></span></div><progress id="adventure-progress" max="100" value="0"></progress>
-          <p class="progress-disclaimer">Your checklist, your pace. Visits are marked by you, not verified by GPS.</p>
+          <p id="quest-xp" class="quest-xp"></p>
+          <div class="progress-heading"><label for="adventure-progress">Quest progress</label><span id="progress-label" role="status" aria-live="polite" aria-atomic="true"></span></div><progress id="adventure-progress" max="100" value="0"></progress>
+          <p class="progress-disclaimer">Manual visits and GPS-assisted check-ins both count. Neither proves physical attendance.</p>
         </div>
-        <div id="journey-next-slot"></div><div id="journey-live-slot">        <section id="live-adventure" class="live-adventure" aria-labelledby="live-heading" data-radius="{{ check_in_radius_m }}" data-max-accuracy="{{ check_in_max_accuracy_m }}" hidden>
-          <div class="live-heading"><h3 id="live-heading">Live adventure</h3><span id="live-progress"></span></div>
-          <p id="live-destination"></p><p id="live-distance"></p>
+        </div>
+        <div id="journey-next-slot">
+          <section id="quest-guidance" class="quest-guidance" aria-label="Your next step" hidden>
+<section id="next-discovery" class="next-discovery" aria-labelledby="next-label" hidden><div><p id="next-label" class="eyebrow">UP NEXT</p><h3 id="next-name"></h3><p id="next-description" class="hint"></p></div><div class="next-actions"><button id="quick-visit" type="button" class="text-button">Mark next stop visited</button><button id="quick-undo" type="button" class="text-button" hidden>Undo last mark</button><button id="open-journey" type="button" class="text-button">Full journey</button><button id="next-map" type="button" class="btn btn-outline-dark">Show on map <span aria-hidden="true">↗</span></button></div></section>
+<section id="live-adventure" class="live-adventure" aria-labelledby="live-heading" data-radius="{{ check_in_radius_m }}" data-max-accuracy="{{ check_in_max_accuracy_m }}" hidden>
+          <div class="live-heading"><h3 id="live-heading" class="visually-hidden">Location &amp; check-in</h3><span id="live-progress" class="visually-hidden"></span></div>
+          <p id="live-destination" class="visually-hidden"></p><p id="live-distance"></p>
           <p id="live-status" role="status" aria-live="polite">Start tracking to see your reported location. Manual visits remain available.</p>
           <div class="live-actions"><button id="live-toggle" type="button" class="btn btn-outline-dark">Start tracking</button><button id="live-recenter" type="button" class="text-button" disabled>Show my location</button><button id="live-check-in" type="button" class="btn btn-quest" disabled>Confirm GPS check-in</button></div>
           <details><summary>Location privacy &amp; check-in limits</summary><p>Tracking is optional and foreground-only. The blue dot and circle show your reported location and accuracy. Check-in sends one position to DublinQuest, which validates distance plus accuracy within {{ check_in_radius_m }} m (accuracy at most {{ check_in_max_accuracy_m }} m). Positions are not stored. Browser GPS can be spoofed; this is not proof of attendance. Park points are not verified entrances. Manual visits remain available.</p></details>
-        </section></div><section id="next-discovery" class="next-discovery" aria-labelledby="next-label" hidden><div><p id="next-label" class="eyebrow">NEXT DISCOVERY</p><h3 id="next-name"></h3><p id="next-description" class="hint"></p></div><div class="next-actions"><button id="quick-visit" type="button" class="btn btn-quest">Mark next stop visited</button><button id="quick-undo" type="button" class="text-button" hidden>Undo last mark</button><button id="open-journey" type="button" class="text-button">Full journey</button><button id="next-map" type="button" class="btn btn-quest">Show on map <span aria-hidden="true">↗</span></button></div></section>
-        <section id="completion" class="completion" aria-labelledby="completion-title" hidden><span class="completion-mark" aria-hidden="true">✓</span><div><p class="eyebrow">A LITTLE MORE DUBLIN, DISCOVERED</p><h3 id="completion-title">Quest complete</h3><p id="completion-detail"></p><p class="hint">Completed from your own checklist. Ready for another perspective?</p><a href="#builder" data-edit-quest class="btn btn-outline-dark">Create another quest</a></div></section>
+        </section>
+<section id="completion" class="completion" aria-labelledby="completion-title" hidden><span class="completion-mark" aria-hidden="true">✓</span><div><p class="eyebrow">A LITTLE MORE DUBLIN, DISCOVERED</p><h3 id="completion-title">Quest complete</h3><p id="completion-detail"></p><p class="hint">Visits saved. A little more of Dublin, discovered.</p><a href="#builder" data-edit-quest class="btn btn-outline-dark">Create another quest</a></div></section>
+          </section>
+        </div>
         <details id="journey-details" open><summary>Journey &amp; quest options</summary>
         <div class="journey-heading"><h3>Your quest journey</h3><span>One discovery at a time</span></div>
         <ol id="stop-list" class="stop-list"></ol>
@@ -103,20 +109,22 @@
         <div class="route-information">
           <p id="sequence-notice" class="notice"></p><div id="adventure-warnings" class="notice warning" hidden></div>
           <div class="walking-controls"><div role="status" aria-live="polite"><span id="walking-status" class="visually-hidden"></span></div></div>
-          <div id="walking-summary" class="notice" hidden><strong id="walking-metrics"></strong><details class="route-key"><summary>Leg colours · grey = destination marked visited</summary><div id="route-legend" class="route-legend" aria-label="Walking route legs"></div><p>Completion is user-reported, not GPS-verified.</p></details><p id="walking-warning" class="mb-1 warning-text" role="status"></p><details><summary>Route details &amp; waypoint adjustments</summary><p id="walking-notice" class="mb-1"></p><p id="walking-snapping" class="mb-1"></p></details></div>
+          <div id="walking-summary" class="notice" hidden><strong id="walking-metrics"></strong><details class="route-key"><summary>Route leg colours</summary><div id="route-legend" class="route-legend" aria-label="Walking route legs"></div><p>Grey legs lead to stops marked visited; they do not prove the route was walked.</p></details><p id="walking-warning" class="mb-1 warning-text" role="status"></p><details><summary>Route details &amp; waypoint adjustments</summary><p id="walking-notice" class="mb-1"></p><p id="walking-snapping" class="mb-1"></p></details></div>
         </div>
       </section>
     <section class="map-and-results" aria-label="Map and adventure results">
+      <div id="mobile-overview-slot"></div>
       <div class="map-frame panel" id="map-panel"><div class="map-heading"><span>Dublin · explore the city</span><div class="map-controls"><button id="map-edit" type="button" class="text-button" hidden>Edit quest</button><button id="fit-map" type="button" class="text-button">Fit results</button></div></div>
 
         <div id="map" aria-label="Interactive Dublin map. Click to choose your starting point. Use place search as a keyboard alternative."></div><div class="map-caption"><span><b>S</b> Start</span><span><b>1</b> Adventure stop</span><span class="map-note">Click the map to choose a start</span></div><div id="map-route-summary" class="map-route-summary" hidden><strong id="map-route-metrics"></strong><span id="walking-spinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span><p id="map-route-status"></p><p id="map-route-warning" class="warning-text" role="status"></p><p class="routing-attribution"><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">openrouteservice / HeiGIT</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM contributors</a></p><button id="walking-route" type="button" class="text-button" hidden>View straight-line sequence</button></div>
 
-      </div><div id="mobile-live-slot"></div><div id="mobile-next-slot"></div>
+      </div><div id="mobile-next-slot"></div>
       <section id="spatial-section" class="panel adventure-panel" aria-labelledby="spatial-heading" hidden><div class="section-top"><h2 id="spatial-heading" tabindex="-1">Spatial results</h2><button id="clear-spatial" type="button" class="text-button">Clear layer</button></div><p id="spatial-summary" class="hint"></p><div id="spatial-list" class="spatial-list"></div></section>
       <p class="map-welcome" id="welcome">Choose a starting point on the map or search imported places to build your quest.</p>
     </section>
   </div>
   <footer id="about-data"><details><summary>About the data &amp; attribution</summary><h2>Real places. Open data.</h2><p>Third-party geographic data published by Dublin City Council through Smart Dublin: Dublin Canvas, Public Artworks DCC, Heritage Sites, Historic Monuments and Government Buildings, and Parks and Open Spaces DCC 2016. Creative Commons Attribution, as recorded by the publisher; the catalogue does not specify a licence version. Dataset snapshots are historical, not live opening or access information.</p><p><a href="https://data.smartdublin.ie/organization/dublin-city-council" target="_blank" rel="noopener noreferrer">Dublin City Council on Smart Dublin</a> · <a href="http://www.opendefinition.org/licenses/cc-by" target="_blank" rel="noopener noreferrer">Dataset licence</a> · Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p><p>Park points represent locations within boundaries, not verified entrances. Check access and conditions yourself. Dashed connections show the straight-line sequence; solid coloured routes are pedestrian estimates. Visits are self-reported.</p></details><p class="footer-brand">DublinQuest — Explore Dublin Your Way</p></footer>
 </main>
+<aside class="reward-toast" aria-label="Reward notification"><p id="reward-feedback" role="status" aria-live="polite" aria-atomic="true"></p><button id="dismiss-reward" type="button" class="text-button">Dismiss</button></aside>
 </body>
 </html>

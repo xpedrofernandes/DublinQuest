@@ -82,6 +82,7 @@ def main():
         assert page.locator('#generate').is_disabled()
         assert page.locator('.leaflet-control-attribution').is_visible()
         page.wait_for_selector('.leaflet-tile-loaded')  # Mock tiles, not evidence of real OSM imagery.
+        page.screenshot(path='/tmp/dq-refined-initial.png',full_page=True)
         created_id = None
         try:
             # Map click, then searchable imported start (no geocoder).
@@ -156,7 +157,7 @@ def main():
             assert len(routing_calls) == 1
             assert page.locator('#stop-list > li').count() == 5
             assert page.locator('.quest-pin:not(.start-pin)').count() == 5
-            assert page.locator('#quest-stop-count').inner_text() == '5 discoveries'
+            assert page.locator('#quest-stop-count').inner_text() == '5 stops'
             assert page.locator('#next-name').inner_text() == result['stops'][0]['place']['properties']['name']
             assert page.locator('#stop-list .next-stop').count() == 1
             assert page.locator('#stop-list [aria-current="step"]').count() == 1
@@ -168,6 +169,11 @@ def main():
             page.wait_for_function("document.querySelectorAll('.popup-visit').length === 1")
             page.locator('.popup-visit').click(); idle()
             assert page.locator('.visited-pin').count() == 1
+            assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
+            assert 'Next unvisited stop' in page.locator('#next-description').inner_text()
+            assert 'First stop not yet' not in page.locator('#next-description').inner_text()
+            assert 'Manual / earlier visit' in page.locator('#stop-list li').first.inner_text()
+            assert 'GPS-assisted check-in' not in page.locator('#stop-list li').first.inner_text()
             assert '✓' in page.locator('.visited-pin').inner_text()
             assert page.locator('#map .route-leg-1.visited-leg').count() == 1
             assert page.locator('#map .route-leg-2.next-leg').count() == 1
@@ -217,6 +223,8 @@ def main():
             page.reload(); idle()
             click('#saved-list button')
             assert '1 of 5' in page.locator('#progress-label').inner_text()
+            assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
+            assert 'Manual / earlier visit' in page.locator('#stop-list li').first.inner_text()
             page.wait_for_selector('#walking-summary:not([hidden])')
             assert len(routing_calls) == 2
             click('#saved-list button')
@@ -303,7 +311,7 @@ def main():
             click('#regenerate')
             assert page.locator('#stop-list > li').count() == 3
             assert page.locator('#builder').is_hidden()
-            assert page.locator('#quest-stop-count').inner_text() == '3 discoveries'
+            assert page.locator('#quest-stop-count').inner_text() == '3 stops'
             assert '0 of 3' in page.locator('#progress-label').inner_text()
             assert page.locator('#walking-summary').is_hidden()
             assert page.locator('#map .route-leg').count() == 0
@@ -335,6 +343,7 @@ def main():
             for checkbox in page.locator('#stop-list input').all():
                 checkbox.check(); idle()
             assert page.locator('#completion').is_visible()
+            assert '0 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
             assert page.locator('#next-discovery').is_hidden()
             assert page.locator('#stop-list .visited').count() == 3
             assert page.locator('#stop-list [aria-current="step"]').count() == 0

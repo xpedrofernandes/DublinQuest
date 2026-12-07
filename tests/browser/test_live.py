@@ -109,6 +109,7 @@ def main():
 
             move(first)
             page.wait_for_function("!document.querySelector('#live-check-in').disabled")
+            page.locator('#quest-guidance').screenshot(path='/tmp/dq-refined-live.png')
             assert page.locator('#live-distance').inner_text() != distant_distance
             assert page.locator('path[fill="#126b9a"][stroke="#ffffff"]').get_attribute('d') != old_marker
             assert page.evaluate('window.__gps.active.size') == 1
@@ -153,6 +154,12 @@ def main():
             pending_check_in.pop().continue_(); idle()
             page.unroute('**/check-in/')
             assert data()['progress']['visited'] == 1
+            assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
+            assert 'Next unvisited stop' in page.locator('#next-description').inner_text()
+            assert data()['stops'][0]['gps_checked_in']
+            page.locator('#open-journey').click()
+            assert 'GPS-assisted check-in' in page.locator('#stop-list li').first.inner_text()
+            assert 'Manual / earlier visit' not in page.locator('#stop-list li').first.inner_text()
             assert page.locator('.quest-pin.visited-pin').count() == 1
             timestamp = data()['stops'][0]['visited_at']
             repeat = context.request.post(stop_url,data=payload,headers={'X-CSRFToken':token})
@@ -178,10 +185,16 @@ def main():
             assert check_in_responses and not any(check_in_responses)
             assert 'All stops marked visited' in page.locator('#live-destination').inner_text()
             assert page.locator('#completion').is_visible()
+            assert '5 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
+            assert page.locator('#next-discovery').is_hidden()
             assert len(route_calls) == 1
             print('PASS: emulated movement, accuracy/errors, one watcher, PostGIS rejection/acceptance, CSRF/ownership, complete real-data quest and no rerouting',flush=True)
 
             page.reload(); idle(); open_saved(quest['id'])
+            page.locator('#journey-link').click()
+            assert 'GPS-assisted check-in' in page.locator('#stop-list li').first.inner_text()
+            assert '5 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
+            assert page.locator('#next-discovery').is_hidden()
             assert '5 / 5 visited' in page.locator('#live-progress').inner_text()
             assert page.evaluate('window.__gps.active.size') == 0
             move(first); page.locator('#live-toggle').click()
@@ -210,6 +223,8 @@ def main():
             open_saved(second_id)
             assert page.evaluate('window.__gps.active.size') == 0
             assert page.locator('#live-check-in').is_disabled()
+            assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 01'
+            assert page.locator('#stop-list .visit-method').count() == 0
             for width,height in [(1440,1050),(820,1180),(390,844),(320,740)]:
                 page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

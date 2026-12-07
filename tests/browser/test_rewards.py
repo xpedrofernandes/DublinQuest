@@ -73,11 +73,15 @@ def main():
                 expected=index*10+(25 if index==5 else 0)
                 assert page.locator('#total-xp').inner_text()==f'{expected} XP'
                 assert page.locator('#quest-xp').inner_text().startswith(f'{expected} total XP')
-                if index==1:assert 'First Steps' in page.locator('#reward-feedback').inner_text()
+                if index==1:
+                    assert 'First Steps' in page.locator('#reward-feedback').inner_text()
+                    page.locator('#dismiss-reward').click()
+                    assert page.locator('#reward-feedback').inner_text()==''
             assert {'art_hunter','quest_complete'} <= {a['code'] for a in status()['achievements'] if a['unlocked']}
             assert len(route_calls)==1
             assert all(stop['gps_checked_in'] for stop in quest_data(art)['stops'])
             assert page.locator('#completion').is_visible()
+            page.locator('#quest-guidance').screenshot(path='/tmp/dq-refined-complete.png')
 
             # Unvisit/recheck the last stop without awarding another reward.
             if not page.locator('#journey-details').evaluate('(e)=>e.open'):
@@ -85,7 +89,11 @@ def main():
             page.locator('#stop-list input').last.uncheck();idle()
             arrive(art['stops'][-1])
             assert status()['total_xp']==75
-            assert 'No additional XP' in page.locator('#reward-feedback').inner_text()
+            assert 'no extra XP' in page.locator('#reward-feedback').inner_text()
+            assert page.locator('.quest-header #reward-feedback').count()==0
+            # Informational feedback expires; the persistent XP total stays intact.
+            page.wait_for_function("document.querySelector('#reward-feedback').textContent === ''",timeout=12000)
+            assert status()['total_xp']==75
 
             repeated = generate('public_art','Repeated art test — temporary')
             for stop in repeated['stops']:arrive(stop)

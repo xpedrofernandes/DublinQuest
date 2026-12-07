@@ -297,10 +297,12 @@ Public GeoJSON endpoints provide place/park listings, category filters, proximit
    automatically in this browser without an account.
 3. Use the map and journey together. Desktop has an independently scrollable
    journey beside the map; mobile places next-stop visit/undo controls below the
-   map, with access to the full journey.
+   map, with access to the full journey. Tracking and GPS check-in controls share
+   the next-stop area; the compact overview stays above the map on mobile.
 4. Mark or undo visits from cards or marker popups. Visited markers retain their
    number with an emerald checkmark; the first unvisited stop has an orange ring
-   and arrow. Cards distinguish Next stop, Upcoming and Visited. When all stops
+   and arrow. Cards distinguish Next stop, Upcoming and Visited, with GPS-assisted and
+   manual/earlier visit labels. Open **About this stop** for descriptions and sources. When all stops
    are marked visited, the Quest complete panel appears.
 5. Open **Saved quests** in the main navigation to resume a quest. **Edit quest** returns to the
    builder; regeneration applies changes and resets progress after confirmation.
@@ -342,7 +344,7 @@ for the manual checklist and automated tests.
 
 ## Live Adventure Mode
 
-Open a quest and choose **Start tracking** to request location permission. A blue
+Open a quest and choose **Start tracking** in the next-stop area to request location permission. A blue
 dot and accuracy circle show your reported position; the next unvisited stop and
 straight-line distance update as you move. **Show my location** recentres the map;
 tracking does not change stop order or request another walking route. Stop tracking
@@ -381,6 +383,8 @@ Rewards are saved for the existing browser guest identity. Repeating check-ins,
 undoing progress, regenerating or deleting quests cannot earn them again. A new
 quest may reuse an attraction, but that attraction earns no additional XP.
 Cards distinguish current GPS-assisted visits from manual/earlier progress.
+Reward notices can be dismissed and expire after eight seconds; earned totals
+remain available under Discoveries.
 Older visits receive no automatic backfill because their method was not recorded.
 Clearing the session loses access to rewards; there is no cross-browser account.
 GPS-assisted rewards validate reported coordinates, not physical attendance.

@@ -99,7 +99,10 @@ The existing template and vanilla JavaScript expose four activities: Explore,
 Saved quests, Discoveries and Spatial tools. A small presentation variable selects
 which panel is visible; the same Leaflet instance, guest session, adventure and
 walking-route cache are reused. Desktop panels scroll beside the map. Mobile
-uses focused saved/rewards screens and moves the existing next-stop and tracking
-controls below the map, rather than creating duplicate controls or state.
+uses focused saved/rewards screens, moves the compact quest overview above the
+map and places one combined next-stop/tracking area below it. Existing DOM nodes
+move between responsive slots rather than duplicating controls or state. Status
+labels use `visited` and `gps_checked_in` from the saved API response; displayed
+GPS distance remains a client-side hint, with authoritative validation in PostGIS.
 Switching away from Explore stops its geolocation watcher. These layout changes
 do not alter API contracts, selection, rewards or database models.

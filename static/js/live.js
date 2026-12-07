@@ -12,6 +12,8 @@ window.DublinQuestLive = {
 
     function update() {
       const stop = next();
+      panel.classList.toggle('tracking', watch !== null);
+      panel.classList.toggle('complete', Boolean(adventure) && !stop);
       $('live-toggle').textContent = watch === null ? 'Start tracking' : 'Stop tracking';
       $('live-toggle').disabled = isBusy() && watch === null;
       $('live-recenter').disabled = !fresh() || isBusy();
@@ -19,6 +21,10 @@ window.DublinQuestLive = {
       $('live-destination').textContent = stop ? `Next: ${stop.place.properties.name}` : 'All stops marked visited.';
       $('live-distance').textContent = '';
       $('live-check-in').disabled = true;
+      if (adventure && !stop) {
+        $('live-status').textContent = 'All stops visited. Your progress is saved; tracking can be stopped.';
+        return;
+      }
       if (!fresh()) {
         if (position) $('live-status').textContent = 'Location is stale. Wait for a new fix or restart tracking; manual visits still work.';
         return;
@@ -28,16 +34,16 @@ window.DublinQuestLive = {
       // Leaflet's geodesic distance is a UI hint only. PostGIS independently checks
       // projected metres and uncertainty; borderline browser estimates can differ.
       const distance = map.distance([position.lat, position.lng], [lat, lng]);
-      $('live-distance').textContent = `${Math.round(distance)} m straight line to next stop · reported accuracy ±${Math.ceil(position.accuracy)} m`;
+      $('live-distance').textContent = `${Math.round(distance)} m away · straight line · reported accuracy ±${Math.ceil(position.accuracy)} m`;
       const eligible = position.accuracy <= maxAccuracy && distance + position.accuracy <= radius;
       $('live-check-in').disabled = !eligible || isBusy() || !navigator.onLine;
       $('live-status').textContent = position.accuracy > maxAccuracy
         ? `GPS accuracy is too poor for check-in. Wait for ±${maxAccuracy} m or better, or mark visited manually.`
-        : eligible ? 'Reported position is close enough to request check-in. The server will validate it.'
-        : `Move closer: distance plus GPS accuracy must fit within ${radius} m. Manual visits remain available.`;
+        : eligible ? 'You can request a GPS-assisted check-in. Your reported position will be checked.'
+        : `Move closer for GPS check-in (within ${radius} m including accuracy), or mark visited manually.`;
     }
 
-    function stopTracking(message = 'Tracking stopped. Manual visits remain available.') {
+    function stopTracking(message = 'Tracking off. Start GPS for distance and check-in, or mark visited manually.') {
       generation += 1; // Ignore callbacks queued by a cleared watcher.
       if (watch !== null) navigator.geolocation.clearWatch(watch);
       watch = null; position = null;

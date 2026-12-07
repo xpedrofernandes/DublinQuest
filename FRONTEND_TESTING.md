@@ -32,7 +32,7 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 5. Select **Show on map** on a stop card. The corresponding marker should be
    centred and its popup should open. Pan, zoom using +/−, then use **Fit results**.
    The scale and OpenStreetMap attribution should remain visible.
-6. Expand a card's **Data source & attribution**. Its original publisher and
+6. Open **About this stop**, then **Data source & attribution**. Its original publisher and
    resource link should be present. Descriptions and names are source text;
    absent descriptions are explicitly identified rather than invented.
 
@@ -610,7 +610,8 @@ standalone/GPS behavior.
   the active quest, progress and cached route should still be present.
 - Mobile: Saved quests and Discoveries use focused screens. Explore keeps a
   320 px or taller map with next-stop visit/undo controls immediately below its
-  route summary; live tracking follows in the same activity. Full journey opens
+  route summary; tracking and check-in share that same next-stop area. The compact
+  overview stays above the map. Full journey opens
   the ordered cards. Edit quest returns to the builder without losing the save.
 - Start tracking, switch to another activity and return. Tracking must have
   stopped; restart explicitly. No location watcher should remain hidden behind
@@ -636,3 +637,40 @@ horizontal overflow were checked. Screenshots in `/tmp/dq-workspace-*.png` and
 captures, not evidence of live map/provider availability. Physical Android/iOS
 installation, standalone behavior and a new Render release remain manual checks.
 Original development counts and the saved-adventure checksum were unchanged.
+
+
+## Visit wording and visual refinement
+
+- Mark itinerary Stop 1 visited: **UP NEXT · STOP 02** must name the second stop.
+  The description says **Next unvisited stop**, not “First stop”. Marking later
+  stops out of order must keep the earliest unvisited stop next; undoing Stop 1
+  returns it to **UP NEXT · STOP 01**. Reload/open another saved quest and verify
+  labels against that quest's persisted state.
+- Manual/earlier visits show **Manual / earlier visit · no current GPS check-in**;
+  successful GPS-assisted visits show **GPS-assisted check-in · reported position**.
+  Old visits cannot be retrospectively classified more precisely. Open Full
+  journey on mobile to inspect method labels. GPS checks validate reported
+  coordinates, not physical attendance. Both methods advance quest progress.
+- All stops visited hides Up next and shows Quest complete with the number of
+  current GPS-assisted check-ins. Undoing a visit restores the correct next stop.
+- Repeated rewarded check-ins show a brief **no extra XP** notification outside
+  the quest header. It expires after eight seconds or can be dismissed. XP totals
+  and achievement unlocks remain persistent in Discoveries. Errors remain visible.
+- Review the system-serif display headings, warm ivory surfaces, forest controls
+  and connected itinerary at 1440, 820, 390 and 320 px. Descriptions/source links
+  remain under About this stop. No external fonts or new UI libraries are needed.
+
+Test captures use mocked tiles/routing and real local API responses:
+`/tmp/dq-refined-initial.png`, `/tmp/dq-workspace-desktop.png`,
+`/tmp/dq-workspace-tablet.png`, `/tmp/dq-workspace-mobile.png`,
+`/tmp/dq-refined-live.png`, `/tmp/dq-refined-complete.png` and
+`/tmp/dq-rewards-390.png`. These are layout evidence, not live routing/tile or
+physical-device verification.
+
+
+Refinement verification on 7 December 2026: 94 Django/PostGIS tests and all five
+browser suites passed. Added assertions cover manual/GPS labels, next-stop wording,
+completion method counts, saved-quest restoration/switching, and reward notification
+dismissal/expiry. Desktop, tablet, mobile and landscape checks passed. The captures
+above were visually inspected; all original development counts and the saved-quest
+checksum were preserved. Physical-device PWA and Render checks remain manual.
