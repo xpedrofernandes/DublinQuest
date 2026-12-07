@@ -18,7 +18,9 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 1. In **Explore**, search for **Thomas Moore** under “Find a starting place”. Choose the imported
    statue near College Green/Trinity. The selected coordinates should be around
    `53.34517, -6.25892`. This is a statue location, not a verified campus entrance.
-   Alternatively, click the map: the brown **S** marker identifies the new start.
+   Alternatively, use **Locate me** for a one-time browser position, choose a
+   popular shortcut, or choose **Choose on map** and click a point. The **S**
+   marker identifies your selected start. Locate me never starts live tracking.
 2. Select **Continue** to open **Pick your discoveries**. Leave all four categories
    selected, choose **Distance**, **2 km** and **5 stops**, then select **Continue**.
    Review the summary in **Build your quest**, optionally name it, then select
@@ -885,3 +887,30 @@ Automated planner check (against the disposable `time_server.py` test server):
 ```bash
 DQ_TEST_URL=http://localhost:8001 python tests/browser/test_planning_steps.py
 ```
+
+## Current-location starting points
+
+Step 1 offers **Use my current location**, **Choose on the map** and **Search for a
+place**. Search still covers imported destinations only; Trinity College is a
+popular reference shortcut, not an external geocoding result.
+
+- Click **Locate me** and allow location permission. Expect a selected start,
+  reported accuracy, an S marker and enabled Continue. This is a one-time position
+  request, not live tracking or a GPS check-in. No quest is saved until Build.
+- Deny permission or disable device location: feedback should offer map/search
+  alternatives. Timeout, unavailable and unsupported browsers also keep these
+  alternatives usable. Location needs HTTPS or localhost.
+- Choose another start while a location request is pending: the late fix must not
+  override it. Back/Continue retains the selected coordinate.
+- The map heading changes after selection. **Show start** recentres the chosen
+  point; **Fit results** appears when quest/spatial layers exist. With no start or
+  results there is no fit control.
+- Step 3 says **Your quest will be saved automatically. No account needed.** The
+  adventure is stored server-side and accessed through the existing guest session.
+
+```bash
+DQ_TEST_URL=http://localhost:8001 python tests/browser/test_start_location.py
+```
+
+This test uses browser-emulated coordinates from an imported attraction and mocked
+routing/tiles. It does not measure real device GPS accuracy.

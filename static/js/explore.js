@@ -14,6 +14,7 @@
   const stopMarkers = new Map();
   const mobileLayout = window.matchMedia('(max-width: 700px)');
   let planningStep = 1;
+  let locatingStart = false, startLocationRequest = 0;
   let editingQuest = false, lastQuickStop = null, pendingQuestFocus = null;
   let activity = 'explore';
   let journeyView = 'follow', mobileView = 'split';
@@ -55,7 +56,7 @@
     $('mobile-map').setAttribute('aria-pressed', String(mobileView === 'map'));
     $('mobile-follow').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'follow' && mobileView !== 'map'));
     $('journey-link').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'itinerary'));
-    syncIsochrone();
+    syncIsochrone(); syncStartHint();
     requestAnimationFrame(() => map.invalidateSize({pan: false}));
   }
   // Navigation changes presentation only; the map, quest and route cache survive.
@@ -63,7 +64,7 @@
     const changed = activity !== view;
     activity = view;
     mobileView = view === 'explore' ? 'split' : 'details';
-    if (view !== 'explore') live?.stop();
+    if (view !== 'explore') { live?.stop(); cancelStartLocation(); }
     arrangeQuest();
     const panel = $({explore: state.adventure && !editingQuest ? 'adventure-section' : 'builder',
       saved: 'saved-section', discoveries: 'rewards-panel', spatial: 'spatial-tools'}[view]);
@@ -86,6 +87,7 @@
   }
   function backToPlanning() {
     if (state.busy) return;
+    cancelStartLocation();
     // Detach the workspace only: no API mutation and no deletion of saved quests.
     state.adventure = null; state.geometryKey = null; state.start = null;
     live?.render(null); // Stop the watcher and remove its position/accuracy layers.
@@ -96,6 +98,7 @@
     lastQuickStop = pendingQuestFocus = null;
     $('adventure-form').reset(); $('place-search-form').reset(); closeSuggestions();
     $('search-status').textContent = '';
+    $('locate-status').textContent = 'Permission is requested only when you choose Locate me. This does not start live tracking.';
     $('start-label').textContent = 'No location selected'; $('clear-start').hidden = true;
     $('stop-list').replaceChildren();
     for (const id of ['adventure-heading', 'quest-stop-count', 'quest-xp', 'progress-label',
@@ -201,6 +204,7 @@
   // Serialize UI requests so old responses cannot overwrite a later selection.
   async function run(message, action) {
     if (state.busy) return;
+    if (locatingStart) cancelStartLocation();
     state.busy = true;
     document.body.classList.add('busy');
     document.querySelector('main').setAttribute('aria-busy', 'true');
@@ -226,6 +230,7 @@
   }
   // Steps share the original form/state: moving back never resets the choices.
   function showPlanningStep(step, focus = true) {
+    if (planningStep !== step) cancelStartLocation();
     planningStep = step;
     $('builder').dataset.step = step;
     for (let number = 1; number <= 3; number++) {
@@ -272,6 +277,8 @@
     else if (planningStep === 2 && validatePlanning()) showPlanningStep(3);
   }
   function updateStartControls() {
+    $('locate-start').disabled = locatingStart || state.busy;
+    syncStartHint();
     $('planning-next').disabled = state.busy || !state.csrf || !state.start;
     $('planning-back').disabled = state.busy;
     for (const id of ['generate', 'nearby', 'intersections']) $(id).disabled = !state.start || !state.csrf || state.busy;
@@ -328,8 +335,60 @@
     spatialLayer.clearLayers();
     $('spatial-section').hidden = true;
     $('spatial-list').replaceChildren();
+    syncStartHint();
+  }
+  // One-shot selection uses the same browser API as live mode, but no watcher.
+  // getCurrentPosition cannot be cancelled: a token rejects superseded callbacks.
+  function cancelStartLocation() {
+    startLocationRequest++;
+    if (locatingStart) $('locate-status').textContent = 'Location request cancelled. Choose a start using any method.';
+    locatingStart = false;
+    $('locate-start').removeAttribute('aria-busy');
+    $('locate-start').disabled = state.busy;
+  }
+  function locateStart() {
+    if (locatingStart || state.busy) return;
+    if (!window.isSecureContext || !navigator.geolocation) {
+      $('locate-status').textContent = 'Location is unavailable. Use HTTPS and a supported browser, or choose the map, search or a shortcut.';
+      return;
+    }
+    const request = ++startLocationRequest;
+    locatingStart = true; $('locate-start').setAttribute('aria-busy', 'true'); updateStartControls();
+    $('locate-status').textContent = 'Waiting for permission and your reported location…';
+    const failed = error => {
+      if (request !== startLocationRequest) return;
+      cancelStartLocation();
+      $('locate-status').textContent = error?.code === 1
+        ? 'Location permission denied. Enable it in browser settings, or choose the map, search or a shortcut.'
+        : error?.code === 3 ? 'Location request timed out. Try again, or choose the map, search or a shortcut.'
+        : 'Your location could not be obtained. Try again, or choose the map, search or a shortcut.';
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(fix => {
+        if (request !== startLocationRequest) return;
+        const {latitude: lat, longitude: lng, accuracy} = fix.coords;
+        if (![lat, lng, accuracy].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || accuracy < 0) {
+          failed(); return;
+        }
+        chooseStart(lat, lng, `Current location · estimated accuracy ±${Math.ceil(accuracy)} m`);
+        $('locate-status').textContent = `Starting point selected. Reported accuracy ±${Math.ceil(accuracy)} m; you can change it using the map or search.`;
+      }, failed, {enableHighAccuracy: true, timeout: 10000, maximumAge: 0});
+    } catch { failed(); }
+  }
+  function syncStartHint() {
+    const results = Boolean(adventureLayer?.getLayers().length || spatialLayer?.getLayers().length);
+    $('fit-map').hidden = !state.start && !results;
+    $('fit-map').textContent = results ? 'Fit results' : 'Show start';
+    const viewing = state.adventure && !editingQuest && activity === 'explore';
+    const hint = viewing ? 'Your quest · route & stops' : state.start
+      ? 'Start selected · click map to change' : 'Start: click map, Locate me or search';
+    $('map-start-help').textContent = hint;
+    document.querySelector('.map-note').textContent = hint;
+    $('map').setAttribute('aria-label', `Interactive Dublin map. ${hint}.`);
   }
   function chooseStart(lat, lng, name, pan = true) {
+    cancelStartLocation();
+    $('locate-status').textContent = 'You can use Locate me to replace this starting point.';
     state.start = {lat, lng, name};
     $('start-label').textContent = `${name} · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     $('clear-start').hidden = false;
@@ -340,6 +399,7 @@
     tell(state.adventure ? 'Builder start updated. Generate a new adventure or regenerate the current one to apply it.' : 'Starting point selected. Choose your interests and generate an adventure.');
   }
   function fitResults() {
+    syncStartHint();
     // A view change may have made the map visible before ResizeObserver's frame.
     map.invalidateSize({pan: false});
     const bounds = L.featureGroup([adventureLayer, spatialLayer, walkingLayer]).getBounds();
@@ -802,6 +862,8 @@
     });
     document.addEventListener('pointerdown', event => { if (!event.target.closest('#place-search-form,#search-results')) closeSuggestions(); });
     for (const point of popularStarts) $('popular-starts').append(button(point.name, () => { closeSuggestions(); chooseStart(point.lat, point.lng, `${point.name} · popular start`); }, 'search-choice'));
+    $('locate-start').addEventListener('click', locateStart);
+    $('choose-start-map').addEventListener('click', () => { cancelStartLocation(); showMap(); });
     $('planning-next').addEventListener('click', nextPlanningStep);
     $('planning-back').addEventListener('click', () => showPlanningStep(planningStep - 1));
     // Native validation must reveal a field before the browser tries to focus it.
@@ -825,6 +887,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) resizeMap(); });
     $('journey-details').open = false;
     $('clear-start').addEventListener('click', () => {
+      cancelStartLocation();
       state.start = null; $('start-label').textContent = 'No location selected'; $('clear-start').hidden = true; drawStart(); clearSpatial(); updateStartControls(); tell('Choose a new starting point. Saved adventures are unchanged.');
     });
     $('planning-mode').addEventListener('change', syncPlanningMode);

@@ -53,15 +53,28 @@
     <aside class="builder-panel panel" id="builder" tabindex="-1" aria-labelledby="builder-title"><div class="builder-scroll panel-scroll">
       <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Dublin.<span class="outlined-word">Your way.</span></h2><p class="builder-intro">A city full of stories. Make the next one yours.</p><ol id="planning-steps" class="planning-steps" aria-label="Quest planning progress"><li aria-current="step">1 · Start</li><li>2 · Discoveries</li><li>3 · Build</li></ol>
       <section id="planning-step-1" aria-labelledby="start-step-heading">
-      <h3 id="start-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">01</span> Where to?</h3><p class="step-description">Choose your start. Search, pick a shortcut or tap the map.</p>
+      <h3 id="start-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">01</span> Where to?</h3><p class="step-description">Choose your start in one of three ways.</p>
+      <section class="start-method" aria-labelledby="locate-heading">
+        <h4 id="locate-heading" class="start-method-heading"><span aria-hidden="true">A</span> Use my current location</h4>
+        <button id="locate-start" class="btn btn-outline-dark" type="button" aria-describedby="locate-status"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5" stroke="currentColor" stroke-width="2"/></svg> Locate me</button>
+        <p id="locate-status" class="hint" role="status" aria-live="polite">Permission is requested only when you choose Locate me. This does not start live tracking.</p>
+      </section>
+      <section class="start-method" aria-labelledby="map-start-heading">
+        <h4 id="map-start-heading" class="start-method-heading"><span aria-hidden="true">B</span> Choose on the map</h4>
+        <p class="hint">Click anywhere on the map to set or replace your starting point.</p>
+        <button id="choose-start-map" type="button" class="text-button">Choose on map ↗</button>
+      </section>
+      <section class="start-method" aria-labelledby="search-start-heading">
+        <h4 id="search-start-heading" class="start-method-heading"><span aria-hidden="true">C</span> Search for a place</h4>
       <form id="place-search-form" role="search">
         <label for="place-search" class="form-label">Find a starting place</label>
         <div class="input-group"><input id="place-search" class="form-control" type="search" maxlength="100" placeholder="Type a place name…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-describedby="search-help search-status" required><button class="btn btn-outline-dark" type="submit">Search</button></div>
-        <p id="search-help" class="hint">Suggestions search imported DublinQuest destinations. Use a popular starting point below, or click anywhere on the map.</p>
+        <p id="search-help" class="hint">Search suggestions cover imported destinations, not arbitrary addresses. For Trinity College, use a popular shortcut below.</p>
       </form>
       <p id="search-status" class="hint" role="status" aria-live="polite"></p>
       <div id="search-results" class="search-results" role="listbox" aria-label="Imported location suggestions"></div>
       <div class="popular-starts"><p class="form-label">Popular starting points</p><div id="popular-starts" class="d-grid gap-2"></div><p class="hint">Reference locations, separate from quest destinations; not verified entrances. <a href="https://www.wikidata.org/wiki/Q258464" target="_blank" rel="noopener noreferrer">Trinity</a> · <a href="https://www.wikidata.org/wiki/Q1432605" target="_blank" rel="noopener noreferrer">St Stephen’s Green</a> · <a href="https://www.wikidata.org/wiki/Q920229" target="_blank" rel="noopener noreferrer">Temple Bar</a> (Wikidata, CC0).</p></div>
+      </section>
       <div class="start-summary"><span class="mini-label">STARTING POINT</span><output id="start-label">No location selected</output><button id="clear-start" type="button" class="text-button" hidden>Clear</button></div>
       </section>
       <form id="adventure-form">
@@ -84,7 +97,7 @@
         <dl id="planning-summary" class="planning-summary" aria-label="Your quest choices"></dl>
         <div class="mb-3"><label for="adventure-title" class="form-label">Quest name <span class="optional">(optional)</span></label><input id="adventure-title" class="form-control" maxlength="120" placeholder="My Dublin discovery"></div>
 
-<p class="hint mt-2">Automatically saved in this browser. No account needed. When available, walking routes are calculated by openrouteservice/HeiGIT using your start and stop coordinates.</p>
+<p class="hint mt-2">Your quest will be saved automatically. No account needed. When available, walking routes are calculated by openrouteservice/HeiGIT using your start and stop coordinates.</p>
         </section>
       </form>
       </div><div class="builder-actions">
@@ -124,7 +137,7 @@
       </section>
     <section class="map-and-results" aria-label="Map and adventure results">
 
-      <div class="map-frame panel" id="map-panel"><div class="map-heading"><span>Dublin · explore the city</span><div class="map-controls"><button id="map-edit" type="button" class="text-button" hidden>Edit quest</button><button id="fit-map" type="button" class="text-button">Fit results</button></div></div>
+      <div class="map-frame panel" id="map-panel"><div class="map-heading"><span id="map-start-help">Start: click map, Locate me or search</span><div class="map-controls"><button id="map-edit" type="button" class="text-button" hidden>Edit quest</button><button id="fit-map" type="button" class="text-button" hidden>Fit results</button></div></div>
 
         <div id="map" aria-label="Interactive Dublin map. Click to choose your starting point. Use place search as a keyboard alternative."></div><div class="map-caption"><span><b>S</b> Start</span><span><b>1</b> Adventure stop</span><span class="map-note">Click the map to choose a start</span></div><div id="map-route-summary" class="map-route-summary" hidden><strong id="map-route-metrics"></strong><p id="time-breakdown" class="time-breakdown" hidden></p><span id="walking-spinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span><p id="map-route-status"></p><details id="route-details"><summary>Route info &amp; leg colours</summary><button id="isochrone-toggle" type="button" class="text-button" aria-pressed="true" hidden>Hide reachable area</button><p id="map-route-warning" class="warning-text" role="status"></p><p class="routing-attribution"><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">openrouteservice / HeiGIT</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM contributors</a></p><button id="walking-route" type="button" class="text-button" hidden>View straight-line sequence</button>        <div class="route-information">
           <p id="sequence-notice" class="notice"></p><div id="adventure-warnings" class="notice warning" hidden></div>
