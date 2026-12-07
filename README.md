@@ -51,8 +51,8 @@ offline fallback. See [Install on your phone](#install-on-your-phone).
 
 The project focuses on spatial searches, interactive mapping and a complete
 exploration flow. The three spatial searches can be demonstrated independently of
-quest generation. CA2 adds PWA installation first; live GPS, proximity check-ins
-and route-based discovery are later stages and are not implemented yet.
+quest generation. CA2 adds PWA installation, optional foreground GPS tracking and
+PostGIS-validated GPS-assisted check-ins. Route-based discovery is not implemented.
 Turn-by-turn navigation and AI remain outside the scope.
 
 ## Running locally
@@ -331,6 +331,29 @@ differ, so check which saved quests are visible after installation.
 
 See [PWA installation and offline testing](FRONTEND_TESTING.md#pwa-installation-and-offline-testing)
 for the manual checklist and automated tests.
+
+## Live Adventure Mode
+
+Open a quest and choose **Start tracking** to request location permission. A blue
+dot and accuracy circle show your reported position; the next unvisited stop and
+straight-line distance update as you move. **Show my location** recentres the map;
+tracking does not change stop order or request another walking route. Stop tracking
+at any time. It also stops when the app is hidden, edited, switched or regenerated.
+
+**Confirm GPS check-in** becomes available near the next stop with a recent fix.
+Django independently checks the reported position in PostGIS: distance plus GPS
+accuracy must fit within 50 m, with accuracy at most 25 m. Optional environment
+variables `CHECK_IN_RADIUS_M` and `CHECK_IN_MAX_ACCURACY_M` configure these limits.
+Only a successful check saves progress; existing manual visit/undo controls remain
+available without location permission. GPS coordinates are not stored, and the
+database does not retain a separate visit-method history. Reported coordinates can
+be spoofed, so this is not proof of physical attendance. Park points remain
+representative locations, not verified entrances.
+
+Location needs HTTPS (or desktop localhost), browser permission and device support.
+GPS, network and accuracy failures leave the manual adventure usable. For a fully
+indoor demonstration using real destination coordinates, see
+[Live Adventure testing](FRONTEND_TESTING.md#live-adventure-mode--indoor-demonstration).
 
 ## Pedestrian routing
 

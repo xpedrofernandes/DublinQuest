@@ -1,6 +1,9 @@
 # Validate quest inputs and serialize geometry, stops and derived progress for the map.
-from rest_framework import serializers
+import math
+
+from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
+from rest_framework import serializers
 
 from places.models import Place
 from places.serializers import NearbyQuerySerializer, PlaceSerializer, WGS84GeometryField, reject_unknown
@@ -62,6 +65,30 @@ class StopProgressSerializer(serializers.Serializer):
         return super().to_internal_value(data)
 
 
+class CheckInSerializer(serializers.Serializer):
+    """Validate a reported GPS fix; the server alone decides whether it is close enough."""
+    lat = serializers.FloatField(min_value=-90, max_value=90)
+    lng = serializers.FloatField(min_value=-180, max_value=180)
+    accuracy_m = serializers.FloatField(min_value=0)
+
+    def to_internal_value(self, data):
+        reject_unknown(data, self.fields)
+        for key in self.fields:
+            if isinstance(data.get(key), bool):
+                raise serializers.ValidationError({key: "Provide a number, not a boolean."})
+        return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        if not all(math.isfinite(value) for value in attrs.values()):
+            raise serializers.ValidationError("Coordinates and accuracy must be finite.")
+        if attrs["accuracy_m"] > settings.CHECK_IN_MAX_ACCURACY_M:
+            raise serializers.ValidationError({"accuracy_m": f"GPS accuracy must be {settings.CHECK_IN_MAX_ACCURACY_M:g} m or better. Wait for a better fix or mark visited manually."})
+        query = NearbyQuerySerializer(data={key: attrs[key] for key in ("lat", "lng")})
+        query.is_valid(raise_exception=True)
+        self.projected_position = query.origin()
+        return attrs
+
+
 class AdventureStopSerializer(serializers.ModelSerializer):
     # Embed destination details so the browser can render cards and markers together.
     place = PlaceSerializer(read_only=True)
@@ -116,6 +143,19 @@ class AdventureSerializer(serializers.ModelSerializer):
         model = Adventure
         fields = ["id", "title", "start", "radius_m", "categories", "requested_stops", "search_area", "path",
             "stops", "progress", "warnings", "total_distance_m", "sequence_notice", "created_at", "updated_at"]
+
+
+class CheckInMetadataSerializer(serializers.Serializer):
+    recorded = serializers.BooleanField()
+    distance_m = serializers.FloatField()
+    accuracy_m = serializers.FloatField()
+    radius_m = serializers.FloatField()
+    detail = serializers.CharField()
+
+
+class CheckInResultSerializer(serializers.Serializer):
+    adventure = AdventureSerializer(read_only=True)
+    check_in = CheckInMetadataSerializer(read_only=True)
 
 
 class SavedQuerySerializer(serializers.Serializer):

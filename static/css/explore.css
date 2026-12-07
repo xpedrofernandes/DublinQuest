@@ -1325,6 +1325,13 @@ button:disabled {
 .route-legend-item { display:inline-flex; align-items:center; gap:5px; }
 .route-legend-item i { width:18px; height:5px; border-radius:3px; flex-shrink:0; }
 .popup-visit { margin-top:6px; min-height:44px; }
+.live-adventure { padding:10px 16px; background:#f0f5f0; border-top:1px solid #d6e0d6; flex-shrink:0; }
+.live-adventure h3 { font-size:1rem; margin:0; }
+.live-heading,.live-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; }
+.live-heading { justify-content:space-between; }
+.live-adventure p { font-size:.85rem; margin:4px 0; }
+.live-actions button { min-height:44px; }
+.live-adventure details { font-size:.8rem; margin-top:4px; }
 
 /* Installed apps have no browser chrome: leave room for notches/home indicators. */
 body {

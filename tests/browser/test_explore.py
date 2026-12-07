@@ -115,6 +115,16 @@ def main():
             assert page.locator('#stop-list > li').count() == 5
             assert page.locator('#builder').is_hidden()
             page.wait_for_timeout(300)  # Wait for the workspace's Leaflet resize frame.
+            # Normal-motion scrolling can outlast the resize frame. Measure the
+            # sidebar's effect only after the page scroll has actually settled.
+            page.evaluate("window.__scrollSample = {y:scrollY, since:performance.now()}")
+            page.wait_for_function("""() => {
+                const sample = window.__scrollSample;
+                if (Math.abs(scrollY - sample.y) > 0.1) {
+                    sample.y = scrollY; sample.since = performance.now();
+                }
+                return performance.now() - sample.since > 200;
+            }""")
             map_before = page.locator('#map').bounding_box()
             page.locator('#adventure-section').evaluate('(element) => element.scrollTop = element.scrollHeight')
             map_after = page.locator('#map').bounding_box()

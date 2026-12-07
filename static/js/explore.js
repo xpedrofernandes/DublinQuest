@@ -6,6 +6,7 @@
   const labels = {street_art: 'Street art', public_art: 'Public art', heritage: 'Heritage', park: 'Parks'};
   const state = {start: null, adventure: null, csrf: null, busy: false, savedNext: null, walking: null, walkingVisible: false, geometryKey: null, walkingLoading: false, walkingDetail: null};
   let map, startMarker, radiusLayer, adventureLayer, spatialLayer, walkingLayer, straightLayer;
+  let live;
   const walkingCache = new Map();
   const stopMarkers = new Map();
   const mobileLayout = window.matchMedia('(max-width: 700px)');
@@ -32,6 +33,7 @@
     requestAnimationFrame(() => map.invalidateSize({pan: false}));
   }
   function editQuest() {
+    live?.stop();
     editingQuest = true; arrangeQuest();
     $('builder').focus({preventScroll: true});
     if (mobileLayout.matches) $('builder').scrollIntoView({block: 'start'});
@@ -81,9 +83,12 @@
     state.busy = true;
     document.body.classList.add('busy');
     document.querySelector('main').setAttribute('aria-busy', 'true');
-    const controls = [...document.querySelectorAll('main button, main input, main select')];
+    // Stopping GPS must remain possible while a network mutation is pending.
+    const controls = [...document.querySelectorAll('main button, main input, main select')]
+      .filter(control => control.id !== 'live-toggle');
     const disabled = controls.map(control => control.disabled);
     controls.forEach(control => { control.disabled = true; });
+    live?.update();
     tell(message);
     try { await action(); }
     catch (error) { tell(error.message, true); }
@@ -92,6 +97,7 @@
       document.body.classList.remove('busy');
       document.querySelector('main').removeAttribute('aria-busy');
       state.busy = false;
+      live?.update();
       updateStartControls();
       drawWalking();
       if (pendingQuestFocus) { pendingQuestFocus.focus({preventScroll: true}); pendingQuestFocus = null; }
@@ -187,6 +193,7 @@
     }
     state.geometryKey = geometryKey;
     state.adventure = adventure;
+    live?.render(adventure, changed);
     adventureLayer.clearLayers();
     stopMarkers.clear();
     clearSpatial();
@@ -525,6 +532,7 @@
       if (!tileWarning) { tileWarning = true; tell('Some map tiles could not load. Check your internet connection. Place search and adventure controls remain available.', true); }
     });
     adventureLayer = L.featureGroup().addTo(map); spatialLayer = L.featureGroup().addTo(map); walkingLayer = L.featureGroup().addTo(map);
+    live = window.DublinQuestLive.create({map, api, run, renderAdventure, refreshSaved, tell, isBusy: () => state.busy});
     L.control.scale({imperial: false}).addTo(map);
     map.on('click', event => {
       if (!state.busy) { if (state.adventure) editQuest(); chooseStart(event.latlng.lat, event.latlng.lng, 'Map selection', false); }
@@ -610,6 +618,7 @@
         await api(`/api/adventures/${state.adventure.id}/`, 'DELETE');
         for (const [key, entry] of walkingCache) { if (entry.id === state.adventure.id) walkingCache.delete(key); }
         state.adventure = null; clearWalking(); state.geometryKey = null; adventureLayer.clearLayers(); stopMarkers.clear(); $('adventure-section').hidden = true; $('welcome').hidden = false; $('journey-link').hidden = true; arrangeQuest();
+        live.render(null);
         tell('Adventure deleted. Your imported places and parks are unchanged.'); await refreshSaved(); $('saved-heading').scrollIntoView({block: 'center'});
       });
     });

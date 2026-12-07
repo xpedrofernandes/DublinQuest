@@ -44,7 +44,24 @@ API/session response, admin content, routing response or external tile is writte
 to Cache Storage. `static/js/pwa.js` handles installation help, connection hints and
 user-approved updates. Quest data remains in PostGIS with the existing ownership
 and CSRF rules. This stage does not provide offline quests, write synchronization
-or GPS tracking. See [PWA testing](FRONTEND_TESTING.md#pwa-installation-and-offline-testing).
+or background tracking. See [PWA testing](FRONTEND_TESTING.md#pwa-installation-and-offline-testing).
+
+`static/js/live.js` uses the Lecture 8 `watchPosition`/`clearWatch` pattern for
+optional foreground location, a separate Leaflet dot/accuracy circle and a
+non-authoritative distance hint. It receives the existing quest state from
+`explore.js`; successful check-ins return to the same render/progress flow, keeping
+markers, cards and cached route legs synchronized. Only explicit check-in sends
+the reported fix to Django; tracking updates stay in page memory. There is no
+automatic recentering, continuous server upload or routing request on movement.
+
+The guest/CSRF-protected `check-in` action validates input, transforms longitude /
+latitude from EPSG:4326 to EPSG:2157 and annotates the actual Place with PostGIS
+`ST_Distance`. A primary-key lookup limits this calculation to one attraction.
+The reported distance plus accuracy must be within the configured radius (50 m),
+and accuracy no worse than 25 m. The existing adventure row lock serializes GPS,
+manual progress and regeneration. `visited_at` remains the only persisted visit
+state: repeat requests preserve its timestamp. No migrations, GPS history or
+attendance-verification claim are introduced.
 
 Every guest object lookup is filtered by the owner UUID held in the server-side session, including routing. Anonymous unsafe requests explicitly enforce CSRF. Staff spatial CRUD uses session authentication, staff permissions, geometry validation and atomic updates; park edits synchronize their representative Place. Protected references prevent deleting attractions used by quests. Staff CRUD is provided by the authenticated DRF browsable interface, not custom Django-admin model screens.
 

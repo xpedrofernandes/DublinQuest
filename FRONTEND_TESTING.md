@@ -302,7 +302,8 @@ publish the local database or pgAdmin to make the app reachable.
   controls. Build a quest, use mobile next/undo/full journey, rename/regenerate
   with their existing confirmation dialogs, close/reopen and check saved progress.
   The installed app may have storage separate from the browser; it is not a
-  cross-browser account or recovery mechanism. No GPS permission is requested yet.
+  cross-browser account or recovery mechanism. GPS permission is requested only
+  when you explicitly choose **Start tracking** in a quest.
 
 These are manual device checks, not claims that Android/iOS installation has been
 performed. Install prompts and wording vary by browser/version. References:
@@ -386,3 +387,141 @@ the main browser suite retains normal motion. Desktop, tablet, mobile and landsc
 checks passed with mocked tiles/routing. This Chrome build could not emulate
 standalone display mode, so installation and standalone behavior remain device
 checks.
+
+## Live Adventure Mode — indoor demonstration
+
+This feature applies the Lecture 8 geolocation watcher and Leaflet layer patterns
+to the existing guest quest API. Django/PostGIS validates check-ins independently
+of the browser's distance hint. It does not prove physical attendance. Use only a
+temporary quest for the following demonstration; no outdoor travel is needed.
+
+### Create a quest and obtain its real coordinates
+
+1. Rebuild/start with `docker compose up -d --build --wait web`. Open Chrome at
+   `http://localhost:8000/` (or the approved HTTPS deployment). Create a five-stop,
+   2 km quest from the Trinity shortcut with several categories. Name it
+   **Indoor GPS demo**. No location permission is requested until tracking starts.
+2. Open DevTools → Console. Obtain this session's saved quest and its actual
+   imported destination coordinates:
+
+   ```javascript
+   const demoList = await fetch('/api/adventures/?search=Indoor%20GPS%20demo').then(r => r.json());
+   const demoQuest = await fetch(`/api/adventures/${demoList.results[0].id}/`).then(r => r.json());
+   console.table(demoQuest.stops.map(s => ({
+     stop: s.position, id: s.id, name: s.place.properties.name,
+     latitude: s.place.geometry.coordinates[1],
+     longitude: s.place.geometry.coordinates[0]
+   })));
+   console.log('Start lat/lng:', demoQuest.start.coordinates[1], demoQuest.start.coordinates[0]);
+   ```
+
+   If several quests share that title, use the ID of the intended result. These
+   coordinates come from the real API, not a fictional landmark/test dataset.
+3. DevTools menu → **More tools → Sensors** (or command menu → **Show Sensors**).
+   Under Location, choose **Other / Custom location** and copy the start latitude
+   and longitude separately. If an Accuracy field is offered, set it to **5** metres.
+   Do not reverse latitude/longitude. Choose **Start tracking** and
+   allow location access. Look for the blue dot/circle, reported accuracy, distance
+   to next stop, and visited/total count. A change does not recenter the map;
+   **Show my location** does that explicitly. Tracking stays on this page only.
+
+### Distant, accurate and successful check-ins
+
+4. Choose a distant destination from the table (check that its distance from the
+   first stop exceeds 50 m). Set Sensors to those coordinates. Distance/marker
+   should update, and **Confirm GPS check-in** should remain disabled. This avoids
+   sending an obviously ineligible request. To demonstrate the independent server
+   rejection once, use the same test guest session in Console:
+
+   ```javascript
+   const demoToken = (await fetch('/api/session/').then(r => r.json())).csrfToken;
+   const demoFar = [...demoQuest.stops].sort((a,b) => b.distance_from_start_m - a.distance_from_start_m)[0];
+   const rejected = await fetch(`/api/adventures/${demoQuest.id}/stops/${demoQuest.stops[0].id}/check-in/`, {
+     method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRFToken':demoToken},
+     body: JSON.stringify({lat:demoFar.place.geometry.coordinates[1],
+       lng:demoFar.place.geometry.coordinates[0], accuracy_m:5})
+   });
+   console.log(rejected.status, await rejected.json());
+   ```
+
+   Expect 400 with `outside_check_in_radius` and no progress change, provided the
+   selected points are more than 50 m apart. This calls the normal secured API;
+   there is no bypass/simulation endpoint.
+5. In Sensors, move to the first stop's actual coordinates. Chrome's reported
+   accuracy must be at most 25 m, and **distance + accuracy <= 50 m**. The browser
+   exposes its accuracy value in the live panel. Set Sensors accuracy to 5 m where
+   available; older versions may not offer accuracy editing. If their reported
+   accuracy is too poor, use the automated command below rather than weakening
+   production validation. It controls accuracy reproducibly.
+6. Choose **Confirm GPS check-in**, accept the confirmation and inspect the
+   Network response. Expect 200 with `check_in.recorded:true`, one visited stop,
+   its emerald/checkmarked marker, changed route-leg style when walking routing is
+   available, and the next destination. Walking routing must not run again.
+7. Copy each next stop's coordinates into Sensors and repeat until complete.
+   Refresh, reopen the saved quest and check the same progress. Tracking does not
+   resume automatically. Repeat requests do not create extra visits or replace
+   the original timestamp. Manual undo/mark still works, including out of order.
+
+### Failure, permission and lifecycle checks
+
+- Stop/start tracking: only one location dot/watcher should exist. Move/pan normally;
+  automatic updates must not steal the map view. Editing, regeneration, changing
+  quests or hiding the page stops tracking and clears the old fix. Start again
+  explicitly after returning. No background tracking is provided.
+- Sensors **Location unavailable** should show an error without breaking the map
+  or manual progress. To test denial, stop tracking, block Location in Chrome's
+  site controls, reload/open the quest, then start. Expect permission feedback and
+  working manual visit controls. Restore permission afterwards.
+- Poor accuracy disables check-in; a fix older than 30 seconds cannot be used by
+  the UI. The server rejects poor accuracy and uncertain/distant requests regardless
+  of what the UI shows. GPS can be spoofed; the confidence rule is a conservative
+  reported-uncertainty check, not a guarantee of position or access.
+- Disconnect the network and attempt a save: existing error handling must retain
+  the last saved progress. The PWA never queues check-ins, stores GPS fixes or
+  caches API responses. Its generic offline page remains unchanged.
+- On Android Chrome and iOS Safari/installed PWA, manually check permissions,
+  portrait/landscape, controls, foreground resume and accuracy behavior. Desktop
+  emulation does not establish real-device GPS quality, battery use or background
+  behavior. HTTPS and a reachable approved deployment are needed on phones.
+
+### Single-command automated indoor demonstration
+
+With populated Docker running and the optional Playwright environment above:
+
+```bash
+.venv/bin/python tests/browser/test_live.py
+```
+
+Windows: `.venv\Scripts\python.exe tests/browser/test_live.py`. Set `DQ_CHROME` if
+Chrome is elsewhere; `DQ_TEST_URL` defaults to localhost. Run only against an
+approved test target. The test creates temporary guest quests, reads their real
+attraction coordinates, grants/denies browser permission and emulates position
+changes through Playwright. Tiles and routing are mocked; check-ins reach real
+PostGIS. A test-only wrapper counts native watches and triggers the timeout
+callback. It also checks inaccurate/invalid/outside requests, CSRF/ownership,
+duplicate timestamps, complete progress, refresh, manual fallback, switching,
+regeneration and responsive controls. Finally it deletes only quests it created.
+
+Focused backend tests run in an isolated test database:
+
+```bash
+docker compose run --rm -T web python manage.py test adventures.tests.test_check_in config.tests.CheckInConfigurationTests --keepdb
+```
+
+Reported GPS fixes are transient; the persisted timestamp is shared with manual
+visits. The immediate confirmation identifies a GPS-assisted request, but reopening
+a quest does not claim which method recorded a visit. No migration or GPS history
+is needed for this feature.
+
+Browser references: [MDN watchPosition](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/watchPosition)
+and [Chrome Sensors](https://developer.chrome.com/docs/devtools/sensors/).
+
+Verified locally on 7 December 2026: all 83 Django/PostGIS tests and all four
+browser suites passed with real
+local APIs and mocked tiles/routing, including GPS check-ins while controlled by
+the service worker. The live suite completed a real five-stop quest, tested stale
+fixes and stopping tracking during a pending check-in, and removed only its own
+quests. The main suite now waits for smooth scrolling to settle before measuring
+map stability; its visibility assertions and normal-motion preference are retained.
+Physical-device GPS, installed standalone behavior and public cloud ingress remain
+manual checks.

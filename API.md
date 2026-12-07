@@ -127,6 +127,7 @@ No account or staff login is required. `GET /api/session/` establishes a databas
 | GET `adventures/{id}/` | One owned adventure and ordered stops, 200; missing or another guest's ID is 404 |
 | PATCH `adventures/{id}/` | Rename only: `{"title":"New title"}`; keeps geometry/visited progress |
 | PATCH `adventures/{id}/stops/{stop_id}/` | `{"visited":true}` or false; returns updated full adventure/progress |
+| POST `adventures/{id}/stops/{stop_id}/check-in/` | Reported `lat`, `lng`, `accuracy_m`; server-validated GPS-assisted visit; returns full adventure plus check-in result |
 | POST `adventures/{id}/regenerate/` | Optional changed generation fields; omitted values use existing criteria. Empty `{}` reruns the same criteria. Requires `confirm_reset:true` if any stop has been visited |
 | DELETE `adventures/{id}/` | Delete own adventure/stops, 204; does not delete any source Place/Park |
 
@@ -135,6 +136,36 @@ Generation validation uses the existing spatial API's finite/range/transformatio
 Responses contain UUID id, title, start Point, radius_m, categories, requested_stops, search_area Polygon, path LineString, stops, progress, warnings, total_distance_m and sequence_notice. Geometry is EPSG:4326 GeoJSON, with 2157 storage. Every stop has id, position, a source-attributed Place Feature, straight-line distances from the start/previous stop, visited boolean and visited_at. The embedded Place's nullable distance_m remains the place API's optional annotation; use the explicit stop distance fields here. No owner UUID is exposed.
 
 Progress uses actual saved stop count: `{"visited":1,"total":5,"percent":20.0,"complete":false}`. Repeated visited=true preserves its original timestamp; false clears it. Completion means all actual stops are visited, including a shorter adventure saved with a warning. Rename preserves progress. Successful regeneration keeps adventure UUID/owner but replaces stop IDs, recomputes geometry/distances and resets visits; old stop URLs then return404. Failed regeneration leaves the previous adventure/stops/progress intact. Mutation transactions lock the owned Adventure row to serialize progress/regeneration/deletion on that adventure. Responses are private/no-store.
+
+### GPS-assisted check-in
+
+`POST /api/adventures/{id}/stops/{stop_id}/check-in/` uses the same guest session,
+`X-CSRFToken` and no-store response policy as other mutations. Submit JSON:
+`{"lat":<latitude>,"lng":<longitude>,"accuracy_m":<reported accuracy in metres>}`.
+Use a real fix; the indoor testing guide obtains simulation coordinates from the
+application. Unknown fields, boolean/non-finite values, out-of-range coordinates,
+negative accuracy or accuracy worse than the configured maximum return 400.
+
+PostGIS calculates distance from the reported EPSG:4326 position, transformed to
+EPSG:2157, to the actual stored attraction point. With defaults, **distance +
+accuracy <= 50 m** and **accuracy <= 25 m** must hold. These are configurable using
+`CHECK_IN_RADIUS_M` and `CHECK_IN_MAX_ACCURACY_M`. A 0.000001 m numerical tolerance
+handles CRS round trips at the threshold. This does not validate mapped access,
+entrances or physical presence; park points are not verified entrances.
+
+Success is 200 with `{"adventure":<updated adventure>,"check_in":{"recorded":true,
+"distance_m":<metres>,"accuracy_m":<metres>,"radius_m":50,"detail":"..."}}`.
+Repeat visits return 200 with `recorded:false`, preserving the existing timestamp,
+including a prior manual visit. Unvisiting still uses the existing PATCH endpoint.
+Only `visited_at` is persisted: neither the GPS fix nor a visit-method history is
+stored. The UI distinguishes the immediate GPS-assisted confirmation only.
+
+An outside/uncertain fix returns 400 with `code:"outside_check_in_radius"`, `detail`,
+`distance_m`, `accuracy_m` and `radius_m`. Poor accuracy returns a field validation
+error. Missing/invalid CSRF is 403; another guest's adventure, a foreign stop or a
+stop replaced by regeneration is 404. The adventure row is locked during mutation,
+as for manual updates/regeneration. Tracking is client-side and sends no continuous
+location stream; browser estimates and buttons are never authoritative validation.
 
 ### Selection algorithm
 

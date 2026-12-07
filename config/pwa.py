@@ -19,6 +19,7 @@ PUBLIC_FILES = (
     "vendor/leaflet/images/marker-icon.png",
     "css/explore.css",
     "js/explore.js",
+    "js/live.js",
     "js/pwa.js",
     "icons/icon-192.png",
     "icons/icon-512.png",

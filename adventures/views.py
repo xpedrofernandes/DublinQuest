@@ -2,6 +2,8 @@
 import uuid
 import time
 
+from django.conf import settings
+from django.contrib.gis.db.models.functions import Distance
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Prefetch
@@ -17,6 +19,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from places.serializers import reject_unknown, validate_query
+from places.models import Place
 from .authentication import GuestSessionCSRF
 from .generation import generate_adventure
 from .models import Adventure, AdventureStop
@@ -24,6 +27,7 @@ from .routing import unavailable, walking_route
 from .serializers import (
     AdventureInputSerializer, AdventureSerializer, RegenerateSerializer, RenameSerializer,
     SavedQuerySerializer, SessionSerializer, StopProgressSerializer, WalkingRouteSerializer,
+    CheckInSerializer, CheckInResultSerializer,
 )
 
 OWNER_KEY = "adventure_owner"
@@ -74,7 +78,7 @@ class AdventureViewSet(viewsets.ModelViewSet):
         # Filter before object lookup so another guest's UUID also returns 404.
         owner = guest_owner(self.request)
         queryset = Adventure.objects.filter(owner_uuid=owner) if owner else Adventure.objects.none()
-        if self.action in ("update", "partial_update", "destroy", "regenerate", "stop"):
+        if self.action in ("update", "partial_update", "destroy", "regenerate", "stop", "check_in"):
             # Serialize changes to this quest within the mutation transaction.
             queryset = queryset.select_for_update()
         # Fetch ordered stops and their source details without per-stop queries.
@@ -187,6 +191,35 @@ class AdventureViewSet(viewsets.ModelViewSet):
         stop.save(update_fields=["visited_at"])
         adventure.save(update_fields=["updated_at"])
         return Response(self.read(adventure))
+
+    @extend_schema(request=CheckInSerializer, responses=CheckInResultSerializer)
+    @action(detail=True, methods=["post"], url_path=r"stops/(?P<stop_id>\d+)/check-in")
+    @transaction.atomic
+    def check_in(self, request, stop_id=None, **kwargs):
+        adventure = self.get_object()  # Lock the same parent as manual progress/regeneration.
+        stop = get_object_or_404(adventure.stops, pk=stop_id)
+        serializer = CheckInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        # ST_Distance runs in PostGIS on EPSG:2157 metres, against the actual Place
+        # point, not the routed/snapped waypoint. A PK lookup needs no spatial scan.
+        place = Place.objects.annotate(checkin_distance=Distance("point", serializer.projected_position)).get(pk=stop.place_id)
+        distance = place.checkin_distance.m
+        accuracy = serializer.validated_data["accuracy_m"]
+        radius = settings.CHECK_IN_RADIUS_M
+        # Conservatively require the reported uncertainty circle inside the radius.
+        # A tiny tolerance accommodates CRS floating-point round trips at the boundary.
+        if distance + accuracy > radius + 1e-6:
+            return Response({"code": "outside_check_in_radius", "detail": "Move closer or wait for a more accurate fix. You can still mark visited manually.",
+                "distance_m": round(distance, 2), "accuracy_m": accuracy, "radius_m": radius}, status=400)
+        recorded = stop.visited_at is None
+        if recorded:
+            stop.visited_at = timezone.now()
+            stop.save(update_fields=["visited_at"])
+            adventure.save(update_fields=["updated_at"])
+        # GPS fixes are not persisted. No duplicate visit records or attendance claims.
+        return Response({"adventure": self.read(adventure), "check_in": {
+            "recorded": recorded, "distance_m": round(distance, 2), "accuracy_m": accuracy,
+            "radius_m": radius, "detail": "GPS-assisted visit saved using reported coordinates; not proof of attendance." if recorded else "Already visited; original progress retained."}})
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):

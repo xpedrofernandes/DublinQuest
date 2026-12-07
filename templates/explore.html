@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
   <link rel="stylesheet" href="{% static 'css/explore.css' %}">
   <script defer src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+  <script defer src="{% static 'js/live.js' %}"></script>
   <script defer src="{% static 'js/explore.js' %}"></script>
   <script defer src="{% static 'js/pwa.js' %}"></script>
 </head>
@@ -90,7 +91,17 @@
         </div>
       </section>
     <section class="map-and-results" aria-label="Map and adventure results">
-      <div class="map-frame panel" id="map-panel"><div class="map-heading"><span><span class="live-dot" aria-hidden="true"></span> Your Dublin canvas</span><div class="map-controls"><button id="map-edit" type="button" class="text-button" hidden>Edit quest</button><button id="fit-map" type="button" class="text-button">Fit results</button></div></div><div id="map" aria-label="Interactive Dublin map. Click to choose your starting point. Use place search as a keyboard alternative."></div><div class="map-caption"><span><b>S</b> Start</span><span><b>1</b> Adventure stop</span><span class="map-note">Click the map to choose a start</span></div><div id="map-route-summary" class="map-route-summary" hidden><strong id="map-route-metrics"></strong><p id="map-route-status"></p><p id="map-route-warning" class="warning-text" role="status"></p><p class="routing-attribution"><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">openrouteservice / HeiGIT</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM contributors</a></p><button id="map-route-toggle" type="button" class="text-button" hidden>Switch route view</button></div></div><div id="mobile-next-slot"></div>
+      <div class="map-frame panel" id="map-panel"><div class="map-heading"><span><span class="live-dot" aria-hidden="true"></span> Your Dublin canvas</span><div class="map-controls"><button id="map-edit" type="button" class="text-button" hidden>Edit quest</button><button id="fit-map" type="button" class="text-button">Fit results</button></div></div>
+        <section id="live-adventure" class="live-adventure" aria-labelledby="live-heading" data-radius="{{ check_in_radius_m }}" data-max-accuracy="{{ check_in_max_accuracy_m }}" hidden>
+          <div class="live-heading"><h3 id="live-heading">Live Adventure Mode</h3><span id="live-progress"></span></div>
+          <p id="live-destination"></p><p id="live-distance"></p>
+          <p id="live-status" role="status" aria-live="polite">Start tracking to see your reported location. Manual visits remain available.</p>
+          <div class="live-actions"><button id="live-toggle" type="button" class="btn btn-outline-dark">Start tracking</button><button id="live-recenter" type="button" class="text-button" disabled>Show my location</button><button id="live-check-in" type="button" class="btn btn-quest" disabled>Confirm GPS check-in</button></div>
+          <details><summary>Location privacy &amp; check-in limits</summary><p>Tracking is optional and foreground-only. The blue dot and circle show your reported location and accuracy. Check-in sends one position to DublinQuest, which validates distance plus accuracy within {{ check_in_radius_m }} m (accuracy at most {{ check_in_max_accuracy_m }} m). Positions are not stored. Browser GPS can be spoofed; this is not proof of attendance. Park points are not verified entrances. Manual visits remain available.</p></details>
+        </section>
+        <div id="map" aria-label="Interactive Dublin map. Click to choose your starting point. Use place search as a keyboard alternative."></div><div class="map-caption"><span><b>S</b> Start</span><span><b>1</b> Adventure stop</span><span class="map-note">Click the map to choose a start</span></div><div id="map-route-summary" class="map-route-summary" hidden><strong id="map-route-metrics"></strong><p id="map-route-status"></p><p id="map-route-warning" class="warning-text" role="status"></p><p class="routing-attribution"><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">openrouteservice / HeiGIT</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM contributors</a></p><button id="map-route-toggle" type="button" class="text-button" hidden>Switch route view</button></div>
+
+      </div><div id="mobile-next-slot"></div>
       <section id="spatial-section" class="panel adventure-panel" aria-labelledby="spatial-heading" hidden><div class="section-top"><h2 id="spatial-heading" tabindex="-1">Spatial results</h2><button id="clear-spatial" type="button" class="text-button">Clear layer</button></div><p id="spatial-summary" class="hint"></p><div id="spatial-list" class="spatial-list"></div></section>
       <section class="empty-panel" id="welcome"><span class="empty-symbol" aria-hidden="true">↗</span><div><h2>A few stops. A fresh perspective.</h2><p>Pick a start, choose your interests and see where Dublin takes you.</p></div></section>
     </section>

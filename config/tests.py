@@ -58,6 +58,20 @@ class ExplorePageTests(SimpleTestCase):
         self.assertEqual(self.client.post(reverse("explore")).status_code, 405)
 
 
+class CheckInConfigurationTests(SimpleTestCase):
+    @override_settings(CHECK_IN_RADIUS_M=50, CHECK_IN_MAX_ACCURACY_M=25)
+    def test_valid_thresholds(self):
+        from .checks import check_in_configuration
+        self.assertEqual(check_in_configuration(None), [])
+
+    def test_invalid_thresholds_are_reported(self):
+        from .checks import check_in_configuration
+        for radius, accuracy in [(0,25),(50,0),(20,25),(float('nan'),25),(50,float('inf'))]:
+            with self.subTest(radius=radius,accuracy=accuracy), override_settings(
+                    CHECK_IN_RADIUS_M=radius,CHECK_IN_MAX_ACCURACY_M=accuracy):
+                self.assertEqual(check_in_configuration(None)[0].id,'config.E007')
+
+
 class EnvironmentSettingsTests(SimpleTestCase):
     """Load settings afresh so tests exercise environment parsing, not just overrides."""
 

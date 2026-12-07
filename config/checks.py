@@ -1,9 +1,18 @@
-"""Check cloud configuration without connecting to or changing the database."""
+"""Validate deployment and check-in settings without database access."""
+import math
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.checks import Error, Tags, register
+
+
+@register()
+def check_in_configuration(app_configs, **kwargs):
+    values = (settings.CHECK_IN_RADIUS_M, settings.CHECK_IN_MAX_ACCURACY_M)
+    if not all(math.isfinite(value) and value > 0 for value in values) or values[1] > values[0]:
+        return [Error("Check-in radius and maximum accuracy must be finite positive metres; maximum accuracy cannot exceed the radius.", id="config.E007")]
+    return []
 
 
 @register(Tags.security, deploy=True)

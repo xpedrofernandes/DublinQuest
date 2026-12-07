@@ -214,6 +214,15 @@ at the root URL with its no-cache response headers. A proxy/CDN must not cache
 private API or HTML responses. Follow the [PWA device and offline checklist](FRONTEND_TESTING.md#pwa-installation-and-offline-testing);
 local Chromium installability checks do not replace Android/iOS device testing.
 
+Live Adventure Mode also needs a secure context and browser location permission.
+Keep geolocation available for the same-origin page if configuring a
+Permissions-Policy header. Optional `CHECK_IN_RADIUS_M=50` and
+`CHECK_IN_MAX_ACCURACY_M=25` configure server validation; Compose forwards these
+from `.env`, while cloud hosts set the same names directly. Run `manage.py check`
+after changing them. Tracking is foreground-only and GPS fixes are not persisted;
+manual progress works without permission. See the indoor demonstration guide in
+[FRONTEND_TESTING.md](FRONTEND_TESTING.md#live-adventure-mode--indoor-demonstration).
+
 Cloud mode deliberately silences only Django's `security.W005` and
 `security.W021`: HSTS applies to this hostname, without asserting control over
 subdomains or committing it to the browser preload list. Other deployment warnings

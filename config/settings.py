@@ -92,6 +92,9 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# GPS fixes are transient. Distance plus reported uncertainty must fit this radius.
+CHECK_IN_RADIUS_M = float(os.environ.get("CHECK_IN_RADIUS_M", "50"))
+CHECK_IN_MAX_ACCURACY_M = float(os.environ.get("CHECK_IN_MAX_ACCURACY_M", "25"))
 # Persist guest identity across requests and container restarts using Postgres sessions.
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_HTTPONLY = True

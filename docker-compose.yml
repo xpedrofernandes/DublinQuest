@@ -31,6 +31,8 @@ services:
       DEBUG: ${DJANGO_DEBUG:-False}
       ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
       ORS_API_KEY: ${ORS_API_KEY:-}
+      CHECK_IN_RADIUS_M: ${CHECK_IN_RADIUS_M:-50}
+      CHECK_IN_MAX_ACCURACY_M: ${CHECK_IN_MAX_ACCURACY_M:-25}
     ports: ['127.0.0.1:8000:8000']
     depends_on:
       db:
