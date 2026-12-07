@@ -338,8 +338,23 @@ its cached result; progress, zoom, pan and view toggles do not request routing.
 Switching adventures clears the visible overlay; regeneration or changed stops
 invalidate that adventure’s cache. Late responses cannot overwrite another
 generation. Failures are cached too; reload or regenerate later to retry.
-Reloading discards the cache and opening a saved adventure starts a new automatic
-request. Routes are not persisted to PostgreSQL. The 30-second session cooldown also applies after a page reload.
+For **distance quests**, reloading discards this page cache; opening the saved
+quest requests another route. Provider routes are not stored for distance quests,
+and the 30-second session cooldown also applies after a reload.
+
+For **time quests**, generation validates Directions before saving. The accepted
+whitelisted response, duration/distance estimates and WGS84 isochrone are retained
+in PostgreSQL in `Adventure.planning`. The frontend restores that saved route
+without a new external request. The walking-route endpoint also returns it after
+checking ownership and unchanged source coordinates. Regeneration replaces this
+metadata; progress updates do not.
+
+Both modes store an EPSG:2157 start and straight-line `path`. Distance quests
+store a radius-buffer `search_area`; time quests leave it null and expose the
+isochrone through `planning`. A missing key or failed optional distance-route
+request permits straight-line fallback. Time generation instead returns 503 for
+provider/configuration failures, or 400 when the bounded search finds no fitting
+itinerary. It does not save an unvalidated time quest or replace an existing one.
 
 The current URL follows the provider's
 [HeiGIT migration](https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912).

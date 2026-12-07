@@ -97,7 +97,7 @@ Source GeoJSON declares CRS84 (WGS84 longitude/latitude). Load GEOS points as `(
 
 Geometry validators reject empty/invalid geometry and require EPSG:2157. Django `save()` does not automatically call `full_clean()`: importers and mutation paths explicitly validate. PostgreSQL geometry typmods enforce stored type/SRID, while uniqueness and scalar checks provide separate database safeguards. Model validation is not a claim that raw SQL automatically enforces GEOS validity.
 
-Adventure search area and path remain nullable at schema level for ungenerated records, but successful guest API creation always fills both. The generation function builds a valid EPSG:2157 LineString from the start and ordered stops and a PostGIS search buffer. Regeneration replaces geometry and stops atomically while preserving the adventure UUID/owner; visited progress resets after confirmation. Renaming does not regenerate. Stop order/distances describe generation time; regenerate if staff later move related source places. These lines are straight connections, not pedestrian routes. The park importer explicitly synchronizes each representative point to the transformed boundary's point-on-surface; no synchronization is hidden inside model `save()`. The staff parks API uses the same explicit synchronization rule.
+Adventure search area and path remain nullable at schema level for ungenerated records. Successful guest creation fills the EPSG:2157 LineString `path` from the start and ordered stops. Distance mode also fills `search_area` with a PostGIS radius buffer. Time mode deliberately leaves `search_area` null and retains its WGS84 isochrone, validated walking route and estimates in `planning` JSON; an isochrone is not a radius buffer. Regeneration replaces geometry and stops atomically while preserving the adventure UUID/owner; visited progress resets after confirmation. Renaming does not regenerate. Stop order/distances describe generation time; regenerate if staff later move related source places. These lines are straight connections, not pedestrian routes. The park importer explicitly synchronizes each representative point to the transformed boundary's point-on-surface; no synchronization is hidden inside model `save()`. The staff parks API uses the same explicit synchronization rule.
 
 ## Migrations and tests
 
@@ -143,7 +143,7 @@ than an incorrectly labelled radius. No reward, GPS, place or park records chang
 
 ### Rollout/rollback database default
 
-The unpublished 0003 now retains a database-level `{}` default as well as Django's
+Migration 0003 retains a database-level `{}` default as well as Django's
 Python default. Migration 0004 installs the same SQL default where the original
 0003 was already applied locally, without changing rows. This allows older
 processes that omit `planning` during INSERT to create quests during deployment

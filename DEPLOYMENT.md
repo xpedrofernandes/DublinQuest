@@ -1,63 +1,55 @@
 # Cloud deployment — DublinQuest CA2
 
-This guide prepares the existing Docker application for Render. It does not
-provision services. Confirm the region, service plans and budget before creating
-resources. Public deployment must be verified using the checks below; local tests
-alone do not establish that Render's proxy or database is configured correctly.
+The Render deployment uses the repository’s Docker image and managed
+PostgreSQL/PostGIS. The configuration, migration, smoke-test and rollback steps
+below apply to that deployment. Local tests alone do not establish that Render’s
+proxy or database is configured correctly.
 
-## Current release: existing Starter service
+## Current deployment and release procedure
 
-The existing deployment is a paid **Starter web service**, a **Free PostgreSQL**
-database with PostGIS, and commit `62fb91e` on `ca2/live-adventure` (owner-confirmed,
-not independently inspected). Release the reviewed `ca2/time-adventures` branch
-into these same services. Do not follow the new-database provisioning steps below
-for this update. Do not reimport populated datasets or change the stable SECRET_KEY.
+The public application is **https://dublinquest.onrender.com**, using a Starter
+web service and managed PostgreSQL/PostGIS. The
+last reported database plan was Free; check its current plan, expiry and backup
+availability in the dashboard. The public URL does not identify a Git commit.
+Use Render’s **Deploys** page to record the live SHA before comparing it with
+`git rev-parse HEAD`; this guide does not assert that they match.
 
-1. Record the current successful deploy and database counts. Confirm a private,
-   retrievable backup and the Free database expiry date before proceeding. Free
-   Postgres does not provide automatic backups/recovery and expires after 30 days.
-   The current web image does not include `pg_dump`; do not assume Shell has it.
-   If no approved private backup method is available, stop here rather than
-   opening database access or creating/upgrading resources without approval.
-2. In Render Settings, set Auto-Deploy to Off before pushing. Manually push
-   `ca2/time-adventures`, then select it as the existing service's branch.
-3. Keep Dockerfile `./Dockerfile`, root `.`, the default Docker CMD, the existing
-   internal database environment and `/health/` health check. In Starter, set
-   Pre-Deploy Command to `sh scripts/cloud-release.sh`.
-4. Review the environment table below, retaining exact public HTTPS hosts/origins,
-   secure/proxy flags and the existing server-side ORS key. No new variable is
-   required. Confirm access to foot-walking Isochrones as well as Directions.
-5. Select Manual Deploy → Deploy a specific commit and use the reviewed release
-   SHA. Pre-deploy checks and migrations must pass before new traffic is served.
-   Verify the deployment logs and commit; do not treat `/health/` alone as proof
-   that the new migrations or imports exist.
-6. In the new service Shell run `python manage.py showmigrations adventures places`,
-   `python manage.py migrate --check` and the deployment checks below. Expect
-   adventures 0001–0004 applied and the existing source counts preserved. Record
-   pre/post quest and reward counts; new tables should initially be empty if this
-   is the first gamification release. Test using a separately identified demo quest.
+A read-only check on 7 December 2026 returned HTTP 200 and `{"status":"ok"}`
+from `/health/`, with HSTS and the expected referrer policy. This confirms that
+endpoint at that time, not the deployed SHA, guest flows or proxy isolation.
 
-### Compatibility correction for this unpublished release
+For an update to the existing service:
 
-Original 0003 backfilled existing quests but left a non-null `planning` column
-without a persistent SQL default. An old serving/rollback process omitted that
-column, causing new quest INSERTs to fail. The unpublished 0003 now supplies
-`db_default={}` from the moment the column is created. Migration
-`0004_planning_database_default` also installs that default on local databases
-where the original 0003 was already applied. It changes no stored values.
-Do not fake or reverse these migrations, and do not roll back to the original
-0003-only release. Rollback to the earlier live code may leave the additive schema
-in place; the default keeps its writes compatible. Reversing 0004 deliberately
-leaves the default intact. Reversing 0002/0003 would destroy reward/timing data.
+1. Record the successful deployment SHA and counts of places, parks, quests,
+   sessions and rewards. Obtain a private, retrievable database backup. The image
+   does not include `pg_dump`; arrange a suitable backup tool without exposing
+   PostgreSQL publicly. Do not treat the web image as a database backup.
+2. Set Auto-Deploy to Off in service Settings. Manually push the reviewed branch
+   and select `ca2/time-adventures` as the service branch. No push or deployment
+   occurs through the commands in this repository automatically.
+3. Keep Dockerfile `./Dockerfile`, root `.`, the default Docker CMD, the internal
+   database connection and `/health/` health check. Set Pre-Deploy Command to
+   `sh scripts/cloud-release.sh`.
+4. Check the environment table below, keeping the existing `SECRET_KEY` and
+   database credentials. ORS access must include foot-walking Directions and
+   Isochrones. Do not reimport an already populated database as a release step.
+5. Choose Manual Deploy → Deploy a specific commit and supply the reviewed SHA.
+   Inspect pre-deploy and startup logs; failed migrations must block the release.
+6. In the new service Shell, run `python manage.py showmigrations adventures places`
+   and `python manage.py migrate --check`. Expect adventure migrations 0001–0004
+   and both places migrations applied. Compare pre/post counts and run the smoke
+   checks below using an identified demonstration quest.
 
-Local verification: 112 Django/PostGIS tests passed, including an older historical
-model INSERT. Seven Chrome suites passed with mocked provider/tiles; frontend code
-was unchanged by this compatibility fix. Isolated upgrades with all four datasets,
-a saved quest, visited stops, a session and reward rows preserved existing values;
-both a fresh 0001→0004 upgrade and repair of an original applied 0003 passed.
-Production access/backup/expiry, public HTTPS, device installation and the new
-Render release remain manual verification gates. See the final release report
-for the ordered smoke test and demonstration checklist.
+### Migration compatibility
+
+Migration 0002 adds reward ledgers and nullable GPS-method evidence without
+inferring awards for earlier manual visits. Migration 0003 adds planning JSON
+with a database-level `{}` default, so old processes that omit the column can
+still insert quests during rollout or code rollback. Migration 0004 installs the
+same physical default for databases that applied the earlier form of 0003;
+it does not change stored values, and its reverse operation keeps the default.
+Do not fake these migrations or reverse 0002/0003 during routine rollback: doing
+so removes reward/timing data. Keep the additive schema when reverting code.
 
 ## Architecture and hosting choices
 
@@ -132,8 +124,8 @@ Render does not perform that translation.
 | --- | --- |
 | `SECRET_KEY` | New random secret, at least 50 characters; keep stable across releases. Do not reuse the example value. |
 | `DEBUG` | `False` |
-| `ALLOWED_HOSTS` | Actual assigned hostname, e.g. `your-service.onrender.com`; comma-separated exact hosts for additional custom domains. No scheme or wildcard. |
-| `CSRF_TRUSTED_ORIGINS` | `https://your-service.onrender.com`; comma-separated exact HTTPS origins for additional domains, without trailing slashes. Same-origin requests remain the normal flow. |
+| `ALLOWED_HOSTS` | Actual assigned hostname, e.g. `dublinquest.onrender.com`; comma-separated exact hosts for additional custom domains. No scheme or wildcard. |
+| `CSRF_TRUSTED_ORIGINS` | `https://dublinquest.onrender.com`; comma-separated exact HTTPS origins for additional domains, without trailing slashes. Same-origin requests remain the normal flow. |
 | `HTTPS_ENABLED` | `True`: secure session/CSRF cookies, HTTPS redirects and HSTS. |
 | `TRUST_PROXY_SSL_HEADER` | `True` **only after confirming the proxy boundary described below**. Disabled by default. |
 | `SECURE_HSTS_SECONDS` | Defaults to `3600` in HTTPS mode. Subdomains and preload remain disabled. |
@@ -144,7 +136,7 @@ Render does not perform that translation.
 | `DATABASE_PORT` | `5432` |
 | `DATABASE_SSLMODE` | `require` for Render's internal endpoint; the HTTPS-mode default. |
 | `DATABASE_SSLROOTCERT` | Leave unset for Render. For another provider, path to its trusted CA file when using certificate verification. Never store private keys in Git. |
-| `ORS_API_KEY` | Your server-side HeiGIT key for pedestrian routes. Without it, saved quests and all spatial operations work with the existing straight-line fallback. |
+| `ORS_API_KEY` | Server-side HeiGIT key for Directions and Isochrones. Without it, distance quests use straight-line fallback; new time quests cannot be validated. Saved quests and spatial operations remain available. |
 
 Do not upload the local `.env`, use database credentials as Django staff logins,
 or put secrets in Docker build arguments. No `DATABASE_URL` parser is needed:
@@ -262,7 +254,7 @@ and a missing configured CA file. Django adds its standard security checks. Thes
 checks inspect configuration; they cannot establish real network isolation,
 certificate behaviour or protection against a spoofed proxy header.
 
-When deploying the reviewed PWA branch, also check `/manifest.webmanifest`,
+Also check `/manifest.webmanifest`,
 `/service-worker.js` and `/offline/` over the public HTTPS origin. Keep the worker
 at the root URL with its no-cache response headers. A proxy/CDN must not cache
 private API or HTML responses. Follow the [PWA device and offline checklist](FRONTEND_TESTING.md#pwa-installation-and-offline-testing);
@@ -285,10 +277,10 @@ still fail the release check.
 Replace the example hostname below with the actual public hostname:
 
 ```sh
-curl -I http://your-service.onrender.com/
-curl -I https://your-service.onrender.com/
-curl -fsS https://your-service.onrender.com/health/
-curl -I -H 'X-Forwarded-Proto: http' https://your-service.onrender.com/
+curl -I http://dublinquest.onrender.com/
+curl -I https://dublinquest.onrender.com/
+curl -fsS https://dublinquest.onrender.com/health/
+curl -I -H 'X-Forwarded-Proto: http' https://dublinquest.onrender.com/
 ```
 
 Expect an HTTP-to-HTTPS redirect, a successful HTTPS page with HSTS and
@@ -321,9 +313,9 @@ docker compose run --rm web python manage.py test places adventures config --kee
 
 These are the existing local test commands; the prepared `test_<POSTGRES_DB>`
 database is separate from application data. Browser regression commands and
-responsive checks are in [FRONTEND_TESTING.md](FRONTEND_TESTING.md). Use a staging
-URL via `DQ_TEST_URL` for browser tests only after approving their temporary quest
-creation/deletion. No production database creation privileges are required for
+responsive checks are in [FRONTEND_TESTING.md](FRONTEND_TESTING.md). Use the explicit disposable loopback fixture in the frontend guide for automated
+browser tests. Reward-producing suites refuse public targets and require
+`DQ_DISPOSABLE_TEST_DB=1`. No production database creation privileges are required for
 the running web application.
 
 ### Local verification — 6 December 2026
@@ -347,34 +339,12 @@ the running web application.
 - The original database retained 922 places, 484 parks, four sources, 49 saved
   adventures and 265 stops. All four original dataset hashes remained unchanged.
 
-This verifies the local preparation, not a live Render deployment. Render database
+These dated results describe local preparation only. Render database
 permissions/TLS, actual ingress header replacement, public HTTPS, external access
 restrictions, paid-plan resources and live ORS/OSM access still require verification
 on the approved hosting account. No cloud services were created for these tests.
 
 ## Updates, backups and rollback
-
-### Gamification release — approval required
-
-Review `ca2/gamification` before manually pushing/selecting it for a Render release.
-This feature adds `adventures/0002_guest_rewards`; the existing
-`sh scripts/cloud-release.sh` applies it through `migrate --noinput`. No new service,
-dependency, environment variable or dataset import is needed. Keep the current
-database credentials, stable secret, HTTPS configuration and existing data.
-Take a private database backup/export first. If the deployed service uses a
-different approved release mechanism, run the migration there before serving the
-new code; do not assume the dashboard Shell is available on a free instance.
-
-After the approved release, verify existing quest counts/progress, `/health/`,
-`/api/rewards/` (initial zero rewards for existing guests), and one explicitly
-approved GPS test quest. Older progress receives no inferred reward backfill.
-Check undo/reopen and a repeat check-in: XP must not increase twice. The service
-worker should offer the updated public assets without caching the rewards API.
-Run reward browser suites against disposable test data, not assessment data: reward
-history deliberately survives deleting their quests. New reward tables/nullable
-column are additive; rolling code back does not remove earned history. Prefer a
-forward fix after reward writes. Reversing this migration deletes the ledger and
-GPS-method evidence and requires a separately approved backup/recovery decision.
 
 Before a release, review the diff, run local tests and take a managed database
 backup/export. Confirm the chosen plan's retention and practice restoring to a
@@ -384,7 +354,7 @@ manually, run the pre-deploy checks/migrations, then verify health and guest flo
 
 If new code fails, use Render's rollback to the previous successful image/commit.
 Code rollback does **not** reverse migrations, imports or restore data. The original
-cloud-readiness change added no model migrations; the current release includes
+cloud-readiness change added no model migrations; the application includes
 adventure migrations 0002–0004. For future schema changes, prefer
 backward-compatible fixes; review migration reversibility before any reverse
 migration. Restore a backup only with explicit approval and preferably into a new
@@ -395,10 +365,10 @@ Changing `SECRET_KEY` can invalidate guest sessions. A local browser's existing
 localhost cookie will not transfer to the new cloud hostname. Files written in
 the web container disappear on replacement; PostgreSQL data persists separately.
 Keep the original [local setup](README.md#running-locally) available during cloud
-verification. Provider costs, actual proxy behaviour, PostGIS/TLS permissions,
-resource limits and live deployment still require confirmation on your account.
+verification. Verify provider costs, proxy behaviour, PostGIS/TLS permissions and resource limits
+against the actual account when releasing.
 
-### Time-planning release
+### Time-planning configuration
 
 Apply migrations through `adventures/0004_planning_database_default` through the existing release
 procedure before starting this version. No dataset imports are needed for an
@@ -412,4 +382,5 @@ as a routine rollback. Saved validated time routes persist until regeneration.
 Each time attempt uses one isochrone and up to three Directions requests with
 six-second socket timeouts. Review real account quotas and worker latency before
 heavy public use; a per-session cooldown does not cap total account consumption.
-This feature has not been deployed to or load-tested on Render by this change.
+A successful deployment does not establish load capacity; no production load-test
+results are recorded here.

@@ -6,9 +6,13 @@ DublinQuest is a location-based exploration app for CMPU4058 — Advanced Web Ma
 
 Instead of following a fixed tour, you choose where to start, what interests you, how far to explore and how many places to visit. DublinQuest uses those choices to put together an adventure on an interactive map.
 
+Live application: **https://dublinquest.onrender.com**. The deployed commit is shown
+in Render’s Deploys page; it may differ from this checkout. See
+[deployment instructions](DEPLOYMENT.md) for configuration and release checks.
+
 ## How it works
 
-1. Choose an imported place suggestion, a popular starting-point shortcut, or click the map.
+1. Choose a start using Locate me, an imported place suggestion, a popular shortcut or a map click.
 2. Select your interests, a search radius or available time, and the number of stops.
 3. Explore the suggested stops using the map and an ordered list of places.
 4. Follow your quest journey, mark stops as visited and keep track of your progress.
@@ -20,7 +24,8 @@ for the controls and mobile layout.
 
 **A valid HeiGIT/openrouteservice key is required for pedestrian routes, walking
 distances and estimated durations.** Without a successful routing response, the
-app shows a straight-line sequence instead. See [Pedestrian routing](#pedestrian-routing)
+distance mode shows a straight-line sequence instead; time mode requires a
+validated walking itinerary and reports an error if none can be obtained. See [Pedestrian routing](#pedestrian-routing)
 for setup requirements and fallback limitations.
 
 ## Web mapping
@@ -266,7 +271,7 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SEL
 
 If a port is occupied, stop the conflicting application or change the published host port in Compose. If database login fails, check the original credentials used to initialize the existing volume. Do not delete volumes as a routine fix. If an interrupted first startup leaves initialization incomplete, inspect the logs before repairing the database.
 
-This setup uses `DEBUG=False`, explicit allowed hosts, CSRF middleware, password validators and restricted database credentials. It is intended for a local demonstration over HTTP. The deployment check reports four HTTPS-related warnings: HSTS, HTTPS redirection and secure session/CSRF cookies. Public hosting would require TLS and appropriate proxy/security configuration; it has not been configured or verified. Guest adventure mutations enforce CSRF protection and session ownership, including for anonymous visitors.
+This setup uses `DEBUG=False`, explicit allowed hosts, CSRF middleware, password validators and restricted database credentials. It is intended for a local demonstration over HTTP. The deployment check reports four HTTPS-related warnings: HSTS, HTTPS redirection and secure session/CSRF cookies. These warnings concern local HTTP, not the Render HTTPS deployment. Cloud settings enable TLS recognition, secure cookies and HTTPS redirects; see [DEPLOYMENT.md](DEPLOYMENT.md). Guest adventure mutations enforce CSRF protection and session ownership, including for anonymous visitors.
 
 See [FRONTEND_TESTING.md](FRONTEND_TESTING.md) for the browser testing guide, responsive checks and optional automated browser test.
 
@@ -290,11 +295,12 @@ Public GeoJSON endpoints provide place/park listings, category filters, proximit
 
 ## Your first adventure
 
-1. Open http://localhost:8000/ and search for **Thomas Moore**, select a popular
-   starting point, or click the map. Autocomplete searches imported names only;
+1. Open http://localhost:8000/. Step 1 offers **Locate me**, imported-place search
+   (try **Thomas Moore**), popular starting points and map selection. Autocomplete searches imported names only;
    popular shortcuts are separate reference coordinates, not verified entrances.
-2. Choose categories, distance or time mode, and stop count, then build a quest. It saves
-   automatically in this browser without an account.
+2. Continue to Step 2 for categories, distance or time mode and stop count. Step 3
+   reviews the choices before building. Back preserves them. The quest is saved
+   in PostgreSQL and accessible through this browser’s guest session; no account is needed.
 3. Use the map and journey together. The app fits the viewport: desktop keeps a contextual panel beside the map,
    while mobile has persistent bottom navigation and Map / Next stop / Itinerary
    views. Visit and tracking actions stay at the bottom of the quest panel.
@@ -431,11 +437,12 @@ the bounded algorithm and provider limitations.
 Walking routes and estimated walking distance/duration require a valid
 `ORS_API_KEY` and access to the HeiGIT service. Follow the key setup in
 [Running locally](#running-locally). The core application can still generate/save
-quests, run spatial searches and record visits without this credential.
+distance quests, run spatial searches and record visits without this credential.
 
 Django keeps the key server-side and sends the ordered start/stop coordinates to
-HeiGIT. After generation or opening a saved quest, a loading indicator appears
-while routing runs in the background; the map and controls remain usable.
+HeiGIT. For distance quests, a loading indicator appears after generation or
+opening while routing runs in the background; the map and controls remain usable.
+Time quests already have a validated route when generation succeeds.
 
 A successful response displays a solid pedestrian route with estimated walking
 distance/time and hides the dashed sequence. Incoming legs have distinct colours;
@@ -453,8 +460,8 @@ retain their accepted route in the database, so reopening after a reload does no
 repeat Directions. Their budget validation happens before saving, as described
 in [Explore by Time](#explore-by-time).
 
-Missing/invalid credentials, provider errors or unroutable points automatically
-restore the dashed sequence without affecting saved quests. This fallback joins
+For distance quests, missing/invalid credentials, provider errors or unroutable
+points restore the dashed sequence without affecting saved quests. This fallback joins
 stops directly, regardless of roads, rivers or access: its distances are
 straight-line measurements, not walking distances, and it provides no walking
 duration. See [routing tests](FRONTEND_TESTING.md#walking-route-verification) and
@@ -487,4 +494,4 @@ captures show the straight-line fallback with two stops marked visited.
 - Radius measures distance from the start, not total walking distance. Stop order is deterministic and greedy, not an optimal pedestrian tour.
 - Walking routes depend on ORS credentials, service availability and mapped access. The [routing section](#pedestrian-routing) explains caching and the straight-line fallback; neither routes nor visit claims verify physical presence.
 - OSM imagery and Swagger UI assets need internet access. The normal interface assets and datasets are bundled. No offline tile download is provided.
-- This Docker setup is verified for local loopback HTTP. Public cloud hosting and HTTPS are not deployed; see [Checks and troubleshooting](#checks-and-troubleshooting) for the security limitations.
+- Local Compose uses loopback HTTP; the Render deployment uses HTTPS. Production settings, release checks and hosting limitations are documented in [DEPLOYMENT.md](DEPLOYMENT.md).
