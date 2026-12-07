@@ -7,6 +7,7 @@ import base64
 import os
 
 from playwright.sync_api import sync_playwright
+from ui import itinerary, follow, walking_ready, edit
 
 BASE = os.environ.get('DQ_TEST_URL','http://localhost:8000').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -37,7 +38,8 @@ def main():
         def quest_data(quest):return context.request.get(f"{BASE}/api/adventures/{quest['id']}/").json()
 
         def generate(category,title):
-            if page.locator('#builder').is_hidden():page.locator('#map-edit').click()
+            if page.locator('#builder').is_hidden():
+                edit(page)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
             for value in ('street_art','public_art','heritage','park'):
                 page.locator(f'[name="category"][value="{value}"]').set_checked(value==category)
@@ -46,7 +48,7 @@ def main():
                 page.locator('#generate').click();idle()
             quest = response.value.json();created.append(quest['id'])
             assert len(quest['stops'])==5
-            page.wait_for_selector('#walking-summary:not([hidden])')
+            walking_ready(page)
             return quest
 
         def arrive(stop):
@@ -75,18 +77,21 @@ def main():
                 assert page.locator('#quest-xp').inner_text().startswith(f'{expected} total XP')
                 if index==1:
                     assert 'First Steps' in page.locator('#reward-feedback').inner_text()
+                    assert page.locator('#live-toggle').evaluate('(e)=>{const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}')
                     page.locator('#dismiss-reward').click()
                     assert page.locator('#reward-feedback').inner_text()==''
             assert {'art_hunter','quest_complete'} <= {a['code'] for a in status()['achievements'] if a['unlocked']}
             assert len(route_calls)==1
             assert all(stop['gps_checked_in'] for stop in quest_data(art)['stops'])
+            follow(page)
             assert page.locator('#completion').is_visible()
+            assert page.locator('#quick-visit').is_hidden()
             page.locator('#quest-guidance').screenshot(path='/tmp/dq-refined-complete.png')
 
             # Unvisit/recheck the last stop without awarding another reward.
-            if not page.locator('#journey-details').evaluate('(e)=>e.open'):
-                page.locator('#journey-details > summary').click()
+            itinerary(page)
             page.locator('#stop-list input').last.uncheck();idle()
+            follow(page)
             arrive(art['stops'][-1])
             assert status()['total_xp']==75
             assert 'no extra XP' in page.locator('#reward-feedback').inner_text()
@@ -100,10 +105,10 @@ def main():
             assert status()['total_xp']==75
             assert len(route_calls)==2
             # Regeneration also leaves the permanent ledger intact.
-            page.locator('#map-edit').click()
+            edit(page)
             page.once('dialog',lambda d:d.accept())
             page.locator('#apply-regenerate').click();idle()
-            page.wait_for_selector('#walking-summary:not([hidden])')
+            walking_ready(page)
             regenerated = quest_data(repeated)
             assert regenerated['progress']['visited']==0
             arrive(regenerated['stops'][0])
@@ -116,8 +121,7 @@ def main():
             assert status()['unique_gps_locations']==10
             assert len(route_calls)==4
             # Delete the earned quest through the real UI; awards must survive.
-            if not page.locator('#journey-details').evaluate('(e)=>e.open'):
-                page.locator('#journey-details > summary').click()
+            itinerary(page)
             page.once('dialog',lambda d:d.accept())
             page.locator('#delete-adventure').click();idle()
             created.remove(heritage['id'])

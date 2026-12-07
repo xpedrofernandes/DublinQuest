@@ -7,6 +7,7 @@ import base64
 import os
 
 from playwright.sync_api import sync_playwright
+from ui import itinerary, follow, edit
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -84,6 +85,8 @@ def main():
             page.wait_for_function("document.querySelector('#live-distance').textContent.includes('reported accuracy')")
             assert page.locator('#live-check-in').is_disabled()
             distant_distance = page.locator('#live-distance').inner_text()
+            page.locator('#mobile-map').click()
+            page.locator('#fit-map').click();page.wait_for_timeout(300)
             old_marker = page.locator('path[fill="#126b9a"][stroke="#ffffff"]').get_attribute('d')
             token = context.request.get(BASE+'/api/session/').json()['csrfToken']
             stop_url = f"{BASE}/api/adventures/{quest['id']}/stops/{first['id']}/check-in/"
@@ -109,9 +112,10 @@ def main():
 
             move(first)
             page.wait_for_function("!document.querySelector('#live-check-in').disabled")
+            page.wait_for_function("old => document.querySelector('path[fill=\"#126b9a\"][stroke=\"#ffffff\"]').getAttribute('d') !== old",arg=old_marker)
+            page.locator('#mobile-follow').click()
             page.locator('#quest-guidance').screenshot(path='/tmp/dq-refined-live.png')
             assert page.locator('#live-distance').inner_text() != distant_distance
-            assert page.locator('path[fill="#126b9a"][stroke="#ffffff"]').get_attribute('d') != old_marker
             assert page.evaluate('window.__gps.active.size') == 1
             page.locator('#live-toggle').click()
             assert page.evaluate('window.__gps.active.size') == 0
@@ -129,7 +133,9 @@ def main():
             page.evaluate("""fix => window.__gps.success({coords:{latitude:fix.lat,
                 longitude:fix.lng,accuracy:5},timestamp:Date.now()})""", payload)
             assert page.locator('#live-check-in').is_enabled()
+            page.locator('#mobile-map').click()
             page.locator('#map-panel').screenshot(path='/tmp/dq-live-map-mobile.png')
+            page.locator('#mobile-follow').click()
 
             # Real browser unavailable-position event, plus deterministic timeout callback.
             context.set_geolocation(None)
@@ -157,7 +163,7 @@ def main():
             assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
             assert 'Next unvisited stop' in page.locator('#next-description').inner_text()
             assert data()['stops'][0]['gps_checked_in']
-            page.locator('#open-journey').click()
+            itinerary(page)
             assert 'GPS-assisted check-in' in page.locator('#stop-list li').first.inner_text()
             assert 'Manual / earlier visit' not in page.locator('#stop-list li').first.inner_text()
             assert page.locator('.quest-pin.visited-pin').count() == 1
@@ -170,7 +176,7 @@ def main():
             page.wait_for_function('window.__gps.active.size === 1')
 
             # Out-of-order manual marking/undo updates the same live next destination.
-            page.locator('#open-journey').click()
+            itinerary(page)
             page.locator('#stop-list input').last.check(); idle()
             assert data()['progress']['visited'] == 2
             page.locator('#stop-list input').last.uncheck(); idle()
@@ -184,14 +190,16 @@ def main():
             assert data()['progress']['complete']
             assert check_in_responses and not any(check_in_responses)
             assert 'All stops marked visited' in page.locator('#live-destination').inner_text()
+            follow(page)
             assert page.locator('#completion').is_visible()
+            assert page.locator('#quick-visit').is_hidden()
             assert '5 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
             assert page.locator('#next-discovery').is_hidden()
             assert len(route_calls) == 1
             print('PASS: emulated movement, accuracy/errors, one watcher, PostGIS rejection/acceptance, CSRF/ownership, complete real-data quest and no rerouting',flush=True)
 
             page.reload(); idle(); open_saved(quest['id'])
-            page.locator('#journey-link').click()
+            itinerary(page)
             assert 'GPS-assisted check-in' in page.locator('#stop-list li').first.inner_text()
             assert '5 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
             assert page.locator('#next-discovery').is_hidden()
@@ -200,7 +208,7 @@ def main():
             move(first); page.locator('#live-toggle').click()
             page.wait_for_function('window.__gps.active.size === 1')
             # Editing/regenerating stops tracking, and new stops have no old fixes.
-            page.locator('#map-edit').click()
+            edit(page)
             assert page.evaluate('window.__gps.active.size') == 0
             page.once('dialog',lambda d:d.accept())
             page.locator('#apply-regenerate').click(); idle()
@@ -228,7 +236,9 @@ def main():
             for width,height in [(1440,1050),(820,1180),(390,844),(320,740)]:
                 page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                if page.locator('#mobile-map').is_visible(): page.locator('#mobile-map').click()
                 assert page.locator('#map').bounding_box()['height'] >= 240
+                follow(page)
                 assert page.locator('#live-toggle').bounding_box()['height'] >= 44
                 page.locator('#live-adventure').screenshot(path=f'/tmp/dq-live-{width}.png')
             print('PASS: refresh persistence, regeneration/switch cleanup and desktop/tablet/mobile controls',flush=True)
@@ -249,7 +259,7 @@ def main():
             deny_page.locator('#live-toggle').click()
             deny_page.wait_for_function("document.querySelector('#live-status').textContent.includes('permission denied')")
             assert deny_page.locator('#live-check-in').is_disabled()
-            deny_page.locator('#open-journey').click()
+            itinerary(deny_page)
             deny_page.locator('#stop-list input').first.check()
             deny_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             assert '1 / 5 visited' in deny_page.locator('#live-progress').inner_text()

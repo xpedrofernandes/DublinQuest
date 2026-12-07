@@ -1,7 +1,7 @@
 /* Optional foreground geolocation. Reported fixes never enter persistent storage. */
 'use strict';
 window.DublinQuestLive = {
-  create({map, api, run, renderAdventure, refreshSaved, showRewards, isBusy, tell}) {
+  create({map, api, run, renderAdventure, refreshSaved, showRewards, isBusy, tell, showMap}) {
     const $ = id => document.getElementById(id);
     const panel = $('live-adventure');
     const radius = Number(panel.dataset.radius), maxAccuracy = Number(panel.dataset.maxAccuracy);
@@ -14,6 +14,8 @@ window.DublinQuestLive = {
       const stop = next();
       panel.classList.toggle('tracking', watch !== null);
       panel.classList.toggle('complete', Boolean(adventure) && !stop);
+      $('quest-action-bar').classList.toggle('tracking', watch !== null);
+      $('quest-action-bar').classList.toggle('complete', Boolean(adventure) && !stop);
       $('live-toggle').textContent = watch === null ? 'Start tracking' : 'Stop tracking';
       $('live-toggle').disabled = isBusy() && watch === null;
       $('live-recenter').disabled = !fresh() || isBusy();
@@ -109,7 +111,7 @@ window.DublinQuestLive = {
 
     $('live-toggle').addEventListener('click', () => watch === null ? startTracking() : stopTracking());
     $('live-recenter').addEventListener('click', () => {
-      if (fresh()) map.setView([position.lat, position.lng], 17);
+      if (fresh()) { showMap(); map.setView([position.lat, position.lng], 17); }
     });
     $('live-check-in').addEventListener('click', () => {
       update();

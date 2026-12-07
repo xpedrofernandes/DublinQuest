@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
+from ui import follow, walking_ready
 
 BASE = os.environ.get("DQ_TEST_URL", "http://localhost:8000").rstrip("/")
 CHROME = os.environ.get("DQ_CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -143,7 +144,7 @@ def main():
             with page.expect_response(lambda r: r.url.endswith("/api/adventures/") and r.request.method == "POST") as response:
                 page.locator("#generate").click(); idle()
             quest = response.value.json(); created = quest["id"]
-            page.wait_for_selector("#walking-summary:not([hidden])")
+            walking_ready(page)
             assert len(quest["stops"]) == 5
             page.locator("#quick-visit").click(); idle()
             assert "1 of 5" in page.locator("#progress-label").inner_text()
@@ -184,7 +185,7 @@ def main():
             page.get_by_role("link", name="Try again").click(); idle()
             page.locator('[data-activity="saved"]').click()
             page.locator("#saved-list article").filter(has_text=quest["title"]).get_by_role("button", name="Open adventure").click(); idle()
-            page.wait_for_selector("#walking-summary:not([hidden])")
+            walking_ready(page)
             assert "1 of 5" in page.locator("#progress-label").inner_text()
             print("PASS: offline navigation fallback/assets, failed mutation rollback and online saved-progress recovery", flush=True)
 
@@ -229,7 +230,10 @@ def main():
                 page.set_viewport_size({"width":width,"height":height})
                 page.wait_for_timeout(200)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,height)
-                assert page.locator("#map").bounding_box()["height"] >= 240
+                if page.locator("#mobile-map").is_visible(): page.locator("#mobile-map").click()
+                assert page.locator("#map").bounding_box()["height"] >= (120 if height < 600 else 240), (width,height,page.locator("#map").bounding_box())
+                assert page.evaluate("document.documentElement.scrollHeight <= innerHeight+1")
+                follow(page)
                 if width in (1440,820):
                     page.screenshot(path=f"/tmp/dq-pwa-{width}.png", full_page=True)
             page.set_viewport_size({"width":390,"height":844})

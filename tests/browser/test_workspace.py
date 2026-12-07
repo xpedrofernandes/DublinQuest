@@ -5,6 +5,7 @@ FRONTEND_TESTING.md; all routing and OSM tiles are mocked, never prefetched.
 import base64
 import os
 from playwright.sync_api import sync_playwright
+from ui import itinerary, follow, walking_ready
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -48,7 +49,7 @@ def main():
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
                 page.locator('#generate').click(); idle()
             created = response.value.json()['id']
-            page.wait_for_selector('#walking-summary:not([hidden])')
+            walking_ready(page)
             assert page.locator('#builder').is_hidden()
             for activity in ('saved','discoveries','spatial','explore'):
                 page.locator(f'[data-activity="{activity}"]').click()
@@ -56,6 +57,7 @@ def main():
             assert page.locator('#adventure-section').is_visible()
             page.wait_for_timeout(300)
             before = page.locator('#map').bounding_box()
+            itinerary(page)
             page.locator('#stop-list input').last.check(); idle()
             after = page.locator('#map').bounding_box()
             assert abs(before['y']-after['y']) < 5, {'before':before,'after':after,'windowScroll':page.evaluate('scrollY'),'panel':page.locator('#adventure-section').bounding_box()}
@@ -69,12 +71,14 @@ def main():
             page.locator('#radius').select_option('1000')
             page.once('dialog',lambda d:d.accept())
             page.locator('#apply-regenerate').click();idle()
-            page.wait_for_selector('#walking-summary:not([hidden])')
+            walking_ready(page)
             assert page.locator('#builder').is_hidden()
             assert len(calls)==2
             for width,height,label in [(1440,1050,'desktop'),(820,1180,'tablet'),(390,844,'mobile')]:
                 page.set_viewport_size({'width':width,'height':height})
                 page.wait_for_timeout(300)
+                follow(page)
+                assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1'),label
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),label
                 if width > 700:
                     # Visually hidden status text must not escape the scrolling
@@ -97,14 +101,22 @@ def main():
             assert page.locator('#rewards-panel').is_visible()
             page.locator('[data-activity="explore"]').click()
             assert page.locator('#map').is_visible()
-            assert page.locator('#mobile-next-slot #next-discovery').is_visible()
-            assert not page.locator('#journey-details').evaluate('(e)=>e.open')
+            follow(page)
+            assert page.locator('#quest-content #next-discovery').is_visible()
+            assert page.locator('#quest-guidance').count()==1
+            assert page.locator('#journey-details').is_hidden()
             next_name = page.locator('#next-name').inner_text()
             map_box = page.locator('#map').bounding_box()
-            assert map_box['height'] >= 320
+            page.locator('#mobile-map').click()
+            assert page.locator('#map').bounding_box()['height'] >= 320
+            follow(page)
+            map_box = page.locator('#map').bounding_box()
+            assert map_box['height'] >= 120
             quick_box = page.locator('#quick-visit').bounding_box()
             assert quick_box['height']>=44
-            assert quick_box['y']-map_box['y']-map_box['height']<340
+            # Reachable in the viewport, above bottom navigation, with no page scroll.
+            assert quick_box['y']+quick_box['height'] <= page.locator('#main-navigation').bounding_box()['y']
+            assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+1')
             page.locator('#quick-visit').click();idle()
             assert '1 of 5' in page.locator('#progress-label').inner_text()
             assert page.locator('#quick-visit').evaluate('(e)=>e===document.activeElement')
@@ -112,7 +124,7 @@ def main():
             page.locator('#quick-undo').click();idle()
             assert '0 of 5' in page.locator('#progress-label').inner_text()
             assert page.locator('#next-name').inner_text()==next_name
-            page.locator('#open-journey').click()
+            itinerary(page)
             assert page.locator('#journey-details').evaluate('(e)=>e.open')
             page.locator('#stop-list input').first.check();idle()
             assert len(calls)==2

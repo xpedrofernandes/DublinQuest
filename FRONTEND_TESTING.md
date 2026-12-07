@@ -21,7 +21,7 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
    Alternatively, click the map: the brown **S** marker identifies the new start.
 2. Leave all four categories selected, choose **2 km** and **5 stops**. Give the
    adventure a name if desired, then select **Build my quest**.
-3. Expect five numbered map markers and five cards in the same order, a radius
+3. Expect five numbered map markers; select **Itinerary** for five cards in the same order, a radius
    overlay, a connecting line and progress **0 of 5**. With the unchanged bundled
    data and the statue origin, the sequence is Normal People, Henry Grattan
    Statue, Stein Sculpture, Georges Quay and Hapenny Bridge. A nearby map click
@@ -38,7 +38,7 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 
 ## Saving, progress and editing
 
-- Adventures save automatically when generated. Open **Saved quests** in the main navigation. Reload the page, then select **Open adventure**: its
+- Adventures save automatically when generated. Open **My Quests** in the main navigation. Reload the page, then select **Open adventure**: its
   stops and progress should reappear. The initial page does not automatically
   choose one of your saved adventures.
 - Check **Mark visited** on the first stop. Expect **1 of 5 / 20%**. Reload and reopen
@@ -59,7 +59,7 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 
 ## Demonstrate all three spatial operations
 
-Open **Spatial tools** in the main navigation. These controls work independently
+Open **Spatial Tools** in the main navigation. These controls work independently
 of adventure generation. Use **Choose start & filters** to select a start, radius
 and categories in the builder, then return to Spatial tools. Results are a separate map layer and list;
 **Clear layer** removes them without deleting the adventure.
@@ -249,7 +249,7 @@ and completion. This is a focused usability check, not a formal accessibility au
    new criteria, stops and geometry through the existing API. **Build my quest**
    instead creates a new saved quest. **Return to saved quest** discards unapplied
    edits and restores its map/journey view.
-5. **Spatial tools** opens the builder's existing independent query controls.
+5. **Spatial Tools** opens the builder's existing independent query controls.
    These searches and their GeoJSON layers still work. Rename, deletion and saved
    adventures remain available; detailed route information is below the journey.
 6. At phone widths, Next discovery is just below the map. **Mark next stop visited**
@@ -601,7 +601,7 @@ standalone/GPS behavior.
 
 ## Activity navigation and map-first layout
 
-- Use **Explore**, **Saved quests**, **Discoveries** and **Spatial tools** with
+- Use **Explore**, **My Quests**, **Discoveries** and **Spatial Tools** with
   both mouse/touch and keyboard Tab/Enter. The current link is identified with
   `aria-current`. Only the relevant side panel is displayed; navigation retains
   the same Leaflet map and does not reload the page or request walking routes.
@@ -616,7 +616,7 @@ standalone/GPS behavior.
 - Start tracking, switch to another activity and return. Tracking must have
   stopped; restart explicitly. No location watcher should remain hidden behind
   another activity. Route details, provider attribution and privacy limits remain
-  available. Expand the footer for dataset attribution.
+  available. Open **About** for dataset attribution.
 - Verify 1440, 820, 390 and 320 px widths, plus phone landscape. Check map fit,
   keyboard focus, touch targets, dialog confirmation and no horizontal overflow.
 
@@ -674,3 +674,64 @@ completion method counts, saved-quest restoration/switching, and reward notifica
 dismissal/expiry. Desktop, tablet, mobile and landscape checks passed. The captures
 above were visually inspected; all original development counts and the saved-quest
 checksum were preserved. Physical-device PWA and Render checks remain manual.
+
+
+## Viewport workspace and app navigation
+
+The current viewport workspace replaces the earlier vertically stacked layout.
+Normal document scrolling should remain zero; only the selected content panel,
+route information or attribution dialog scrolls.
+
+1. Test 1440 × 900, 1366 × 768 and 768 × 1024. Navigation, current quest title,
+   progress, next destination and tracking/manual action must be visible without
+   document scrolling. Itinerary opens all stops in the internal quest region.
+2. Test 390 × 844 and 375 × 667: bottom navigation stays above the device safe area.
+   Map expands the map; Next stop expands the active quest; Itinerary opens all
+   stops; Plan quest opens the builder. GPS and manual actions remain in the
+   panel footer. Starting tracking opens the phone's quest detail view. Tap the
+   destination name to open its map marker; popups expand Map view automatically.
+3. Test 844 × 390 landscape and reduced CSS viewport sizes such as 960 × 600.
+   Secondary summary text is reduced; remaining content scrolls internally.
+   Also manually test Chrome's 125%, 150% and 200% browser zoom and larger device
+   text settings. Reduced-viewport automation is not proof of actual browser zoom.
+4. Scroll Discoveries down, switch to My Quests and back: Discoveries starts at
+   the top. Switching Map/Next stop/Itinerary must not request routing again.
+   Regeneration still invalidates the route, as before.
+5. The builder submit button stays visible while its fields scroll. Route
+   limitations, provider attribution, leg colours and the route-view switch are
+   inside Route info & leg colours. About opens a bounded native dialog: scroll,
+   close with its button or Escape, and check focus returns to About.
+6. Check primary controls with a reward notification visible: it must not cover
+   tracking/visit actions. Errors stay visible. Permission denial and offline
+   operation must preserve manual use and existing progress rules.
+
+Run the existing five suites and the additional viewport suite against a disposable
+populated test database (provider traffic is mocked):
+
+```bash
+DQ_TEST_URL=http://localhost:8001 .venv/bin/python tests/browser/test_app_workspace.py
+```
+
+`tests/browser/ui.py` navigates the actual Map, Next stop, Itinerary and route-info
+controls before inspecting contextual content. It does not expose hidden controls
+by editing the DOM. Existing regression assertions are retained; short-height map
+checks use the available viewport rather than demanding a 240 px map plus chrome
+inside a 390 px-high landscape window. Additional assertions check zero document
+overflow, unobscured primary actions, focus and access to secondary content.
+
+Review captures: `/tmp/dq-app-initial.png`, `dq-app-desktop.png`,
+`dq-app-laptop.png`, `dq-app-tablet.png`, `dq-app-mobile.png`,
+`dq-app-small-mobile.png`, `dq-app-landscape.png`, `dq-app-itinerary.png`,
+`dq-app-discoveries.png` and `dq-app-spatial.png` (all under `/tmp`). Tiles and
+walking geometry are mocked; these verify layout, not provider availability.
+
+
+Viewport release verification on 7 December 2026: all 94 Django/PostGIS tests and
+all six browser suites passed on the final implementation. Actual DOM hit-testing
+checked unobscured primary actions and navigation; screenshots were inspected at
+the listed sizes. Marker fit, mobile GIS result limits, dialog/focus behavior,
+GPS/manual progress, rewards, sessions/CSRF, routing fallback/cache and PWA
+boundaries remained passing. Two concurrent Chrome startup stalls were interrupted;
+the final suites ran successfully in smaller batches. Actual desktop zoom,
+physical Android/iOS standalone behavior and a new Render release remain manual
+checks. No live routing calls were made; original development data was preserved.

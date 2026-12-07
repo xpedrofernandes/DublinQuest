@@ -295,26 +295,31 @@ Public GeoJSON endpoints provide place/park listings, category filters, proximit
    popular shortcuts are separate reference coordinates, not verified entrances.
 2. Choose categories, radius and stop count, then build a quest. It saves
    automatically in this browser without an account.
-3. Use the map and journey together. Desktop has an independently scrollable
-   journey beside the map; mobile places next-stop visit/undo controls below the
-   map, with access to the full journey. Tracking and GPS check-in controls share
-   the next-stop area; the compact overview stays above the map on mobile.
+3. Use the map and journey together. The app fits the viewport: desktop keeps a contextual panel beside the map,
+   while mobile has persistent bottom navigation and Map / Next stop / Itinerary
+   views. Visit and tracking actions stay at the bottom of the quest panel.
 4. Mark or undo visits from cards or marker popups. Visited markers retain their
    number with an emerald checkmark; the first unvisited stop has an orange ring
    and arrow. Cards distinguish Next stop, Upcoming and Visited, with GPS-assisted and
    manual/earlier visit labels. Open **About this stop** for descriptions and sources. When all stops
    are marked visited, the Quest complete panel appears.
-5. Open **Saved quests** in the main navigation to resume a quest. **Edit quest** returns to the
+5. Open **My Quests** in the main navigation to resume a quest. **Edit quest** returns to the
    builder; regeneration applies changes and resets progress after confirmation.
    You can return without applying edits, rename the quest or delete it.
 
-The main navigation separates **Explore**, **Saved quests**, **Discoveries** and
-**Spatial tools**. Desktop keeps the map beside the selected activity; mobile
-shows focused saved/rewards screens and keeps next-stop controls below the map.
-Spatial tools use the start, radius and categories chosen in the builder.
-Switching away from Explore stops live tracking; returning preserves the current
-quest and its in-page route cache. Rename and delete remain under **Journey &
-quest options**. Dataset attribution is available in the footer.
+The main navigation is **Explore**, **My Quests**, **Discoveries** and
+**Spatial Tools**. The selected panel scrolls internally; the page stays within
+the available screen. **Next stop** prioritises destination and GPS information;
+**Itinerary** shows all stops and management actions. The selected stop name opens
+its map marker. On mobile, Map expands the map and Next stop expands the quest
+panel; neither requires a gesture. Primary visit/tracking actions remain available
+in the quest panel. Starting GPS opens that detail view on a phone.
+
+The builder's submit action stays below its scrollable fields. Spatial Tools use
+the selected start, radius and categories. **About** opens dataset attribution;
+**Route info & leg colours** provides route details, limitations and the route-view
+switch. Switching main activities stops tracking and resets the newly selected
+panel's scroll position, while the quest and walking-route cache are retained.
 
 For walking routes, leg colours and caching, see [Pedestrian routing](#pedestrian-routing).
 
@@ -403,7 +408,7 @@ while routing runs in the background; the map and controls remain usable.
 
 A successful response displays a solid pedestrian route with estimated walking
 distance/time and hides the dashed sequence. Incoming legs have distinct colours;
-a leg turns grey when its destination is marked visited. **Leg colours** lists
+a leg turns grey when its destination is marked visited. **Route leg colours** lists
 numbered legs, and **View straight-line sequence** switches views. Times exclude
 visits; source markers stay in place and access/entrances are not verified. Shared
 streets can cause legs to overlap visually.

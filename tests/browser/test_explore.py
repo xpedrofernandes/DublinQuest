@@ -9,6 +9,7 @@ import os
 import base64
 
 from playwright.sync_api import sync_playwright
+from ui import itinerary, follow, route_info, walking_ready, edit
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -55,6 +56,9 @@ def main():
             page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
 
         def click(selector):
+            if selector == '#walking-route': route_info(page)
+            if selector == '#next-map': follow(page)
+            if selector in ('#rename', '#delete-adventure'): itinerary(page)
             if selector.startswith('#saved-list') or selector == '#refresh-saved':
                 page.locator('[data-activity="saved"]').click()
             if selector in ('#nearby', '#intersections', '#park-search-form button'):
@@ -63,7 +67,7 @@ def main():
                 page.locator('[data-activity="explore"]').click()
             if selector == '#regenerate' and not page.locator(selector).is_visible():
                 if not page.locator('#builder').is_visible():
-                    page.locator('#map-edit').click()
+                    edit(page)
                 selector = '#apply-regenerate'
             page.locator(selector).click()
             idle()
@@ -133,16 +137,17 @@ def main():
                 return performance.now() - sample.since > 200;
             }""")
             map_before = page.locator('#map').bounding_box()
-            page.locator('#adventure-section').evaluate('(element) => element.scrollTop = element.scrollHeight')
+            page.locator('#quest-content').evaluate('(element) => element.scrollTop = element.scrollHeight')
             map_after = page.locator('#map').bounding_box()
             assert abs(map_before['y'] - map_after['y']) < 5, (map_before,map_after)
             assert map_after['y'] >= 0 and map_after['y'] + map_after['height'] <= 1050
-            page.locator('#adventure-section').evaluate('(element) => element.scrollTop = 0')
+            page.locator('#quest-content').evaluate('(element) => element.scrollTop = 0')
             assert page.locator('#map path[stroke="#204a3b"]').count() == 1
+            itinerary(page)
             assert page.locator('#stop-list input').first.is_enabled()
             routing_mode['hold'] = False
             fulfill_route(pending_routes.pop())
-            page.wait_for_selector('#walking-summary:not([hidden])')
+            route_info(page); walking_ready(page)
             assert page.locator('#map path[stroke="#204a3b"]').count() == 0
             assert page.locator('#walking-summary').is_visible()
             assert '19.3 minutes' in page.locator('#walking-metrics').inner_text()
@@ -165,6 +170,7 @@ def main():
             assert page.locator('.next-pin').count() == 1
             assert page.locator('#map .route-leg').count() == 5
             # Popup mutations use the same API and cached route as journey controls.
+            itinerary(page)
             click('#stop-list li:first-child .text-button')
             page.wait_for_function("document.querySelectorAll('.popup-visit').length === 1")
             page.locator('.popup-visit').click(); idle()
@@ -172,6 +178,7 @@ def main():
             assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
             assert 'Next unvisited stop' in page.locator('#next-description').inner_text()
             assert 'First stop not yet' not in page.locator('#next-description').inner_text()
+            itinerary(page)
             assert 'Manual / earlier visit' in page.locator('#stop-list li').first.inner_text()
             assert 'GPS-assisted check-in' not in page.locator('#stop-list li').first.inner_text()
             assert '✓' in page.locator('.visited-pin').inner_text()
@@ -185,17 +192,21 @@ def main():
             page.locator('.leaflet-popup-close-button').click()
             assert len(routing_calls) == 1
             # Visiting out of order must not skip the first unchecked stop.
+            itinerary(page)
             page.locator('#stop-list input').nth(2).check(); idle()
             assert page.locator('#next-name').inner_text() == result['stops'][0]['place']['properties']['name']
             assert page.locator('#stop-list > li').nth(2).locator('.stop-state span').last.inner_text() == 'Visited'
             assert page.locator('#map .route-leg-3.visited-leg').count() == 1
             assert page.locator('#map .route-leg-1.next-leg').count() == 1
             assert page.locator('.visited-pin').count() == 1
+            itinerary(page)
             page.locator('#stop-list input').first.check(); idle()
             assert page.locator('#map .visited-leg').count() == 2
             page.locator('#map-panel').screenshot(path='/tmp/dq-map-progress.png')
             assert page.locator('#map .route-leg-2.next-leg').count() == 1
+            itinerary(page)
             page.locator('#stop-list input').first.uncheck(); idle()
+            itinerary(page)
             page.locator('#stop-list input').nth(2).uncheck(); idle()
             assert page.locator('#map .visited-leg').count() == 0
             assert len(routing_calls) == 1
@@ -207,13 +218,16 @@ def main():
                 lng, lat = stop['place']['geometry']['coordinates']
                 assert -6.5 < lng < -6.0 and 53.1 < lat < 53.6
             assert 'not' in page.locator('#sequence-notice').inner_text().lower()
+            itinerary(page)
             page.locator('#stop-list li:first-child h3').click()
             assert page.locator('.focused-pin').count() == 1
+            itinerary(page)
             click('#stop-list li:first-child .text-button')
             assert page.locator('.leaflet-popup').is_visible()
             page.wait_for_function("document.querySelectorAll('.leaflet-popup-close-button').length === 1")
             page.locator('.leaflet-popup-close-button').click()
 
+            itinerary(page)
             page.locator('#stop-list input').first.check()
             idle()
             assert '1 of 5' in page.locator('#progress-label').inner_text()
@@ -222,13 +236,16 @@ def main():
             assert len(routing_calls) == 1
             page.reload(); idle()
             click('#saved-list button')
+            itinerary(page)
             assert '1 of 5' in page.locator('#progress-label').inner_text()
             assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
+            itinerary(page)
             assert 'Manual / earlier visit' in page.locator('#stop-list li').first.inner_text()
-            page.wait_for_selector('#walking-summary:not([hidden])')
+            route_info(page); walking_ready(page)
             assert len(routing_calls) == 2
             click('#saved-list button')
             assert len(routing_calls) == 2  # Cached reopening does not refetch.
+            itinerary(page)
             page.locator('#stop-list input').first.uncheck(); idle()
             assert '0 of 5' in page.locator('#progress-label').inner_text()
             assert page.locator('#next-name').inner_text() == result['stops'][0]['place']['properties']['name']
@@ -294,7 +311,8 @@ def main():
                 page.wait_for_timeout(250)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
                 assert page.locator('#generate').is_visible()
-                assert page.locator('#map').evaluate('(element) => element.getBoundingClientRect().height') >= 240
+                if page.locator('#mobile-map').is_visible(): page.locator('#mobile-map').click()
+                assert page.locator('#map').evaluate('(element) => element.getBoundingClientRect().height') >= 240, (width,height,page.locator('#map').bounding_box())
                 page.screenshot(path=f'/tmp/dublinquest-{name}.png', full_page=True)
             page.set_viewport_size({'width': 1440, 'height': 1050})
             # Actual session isolation and CSRF rejection from separate browser context.
@@ -340,19 +358,27 @@ def main():
             page.once('dialog', lambda dialog: dialog.accept('Renamed browser adventure'))
             click('#rename')
             assert page.locator('#adventure-heading').inner_text() == 'Renamed browser adventure'
+            itinerary(page)
             for checkbox in page.locator('#stop-list input').all():
                 checkbox.check(); idle()
+            follow(page)
             assert page.locator('#completion').is_visible()
+            assert page.locator('#quick-visit').is_hidden()
             assert '0 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
             assert page.locator('#next-discovery').is_hidden()
             assert page.locator('#stop-list .visited').count() == 3
             assert page.locator('#stop-list [aria-current="step"]').count() == 0
+            itinerary(page)
             page.locator('#stop-list input').first.uncheck(); idle()
             assert page.locator('#completion').is_hidden()
+            follow(page)
             assert page.locator('#next-discovery').is_visible()
             assert page.locator('#stop-list > li').first.get_attribute('aria-current') == 'step'
+            itinerary(page)
             page.locator('#stop-list input').first.check(); idle()
+            follow(page)
             assert page.locator('#completion').is_visible()
+            assert page.locator('#quick-visit').is_hidden()
             assert len(routing_calls) == 5
             # Show a server/network failure without losing the adventure.
             page.route('**/api/adventures/?*', lambda route: route.abort())
@@ -370,6 +396,9 @@ def main():
             created_id = None
             print('PASS: map/search, generation, cards/markers, three spatial controls, progress, reload, guest/CSRF, validation, responsive layouts, regeneration, rename, completion, deletion; no JS errors or failed static assets.')
         finally:
+            for pending in pending_routes:
+                try: pending.abort()
+                except Exception: pass  # The browser may already have cancelled it.
             if created_id:
                 token = context.request.get(f'{BASE}/api/session/').json()['csrfToken']
                 context.request.delete(f'{BASE}/api/adventures/{created_id}/', headers={'X-CSRFToken': token, 'Referer': BASE + '/'})

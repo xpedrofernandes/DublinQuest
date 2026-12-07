@@ -1576,3 +1576,166 @@ body { background:var(--paper); }
 /* Completion takes the place of the destination; tracking stays available below. */
 .quest-guidance { display:flex; flex-direction:column; }
 .quest-guidance .completion { order:-1; margin:0 0 12px; padding:0; }
+
+/* Viewport workspace: scrolling belongs to the active content region, not the
+   document. Each region has min-height:0 so short/zoomed screens remain usable. */
+:root { --ink:#113e30; --forest:#287455; --paper:#f5f3eb; --line:#d5ddcf; --accent:#a64b2e; }
+html:has(#workspace) { height:100%; overflow:hidden; }
+body:has(#workspace) { height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+.site-header { flex:0 0 auto; padding:8px 20px; background:var(--ink); color:#f5f3eb; border:0; gap:16px; }
+.site-header .brand { font-size:1.55rem; }
+.site-header .brand > span:last-child { color:#bcd8b8; }
+.brand-icon { color:#e4eedb; border-color:#638d73; width:32px; height:32px; }
+.site-header nav { margin-left:auto; }
+.site-header nav a,.site-header #pwa-install,.site-header #about-open { padding:8px 10px; font-size:.78rem; color:#f5f3eb; }
+.site-header nav a[aria-current="page"] { color:#fff; border-color:#cf956a; background:#24523e; border-radius:6px; }
+.site-header nav a:hover { color:#d5e8c8; }
+.header-utilities { display:flex; gap:10px; align-items:center; }
+.nav-xp { color:#e2bf8d; }
+.pwa-tools { width:100%; flex:0 0 auto; max-height:35dvh; overflow-y:auto; overscroll-behavior:contain; }
+.page-shell { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; padding:8px 14px; }
+.feedback { flex:0 0 auto; min-height:28px; max-height:80px; overflow:auto; margin:0 0 6px; padding:4px 0; font-size:.76rem; }
+.explore-layout,.quest-active .explore-layout { flex:1; height:auto; min-height:0; grid-template-columns:minmax(310px,360px) minmax(0,1fr); gap:14px; align-items:stretch; }
+.explore-layout > :is(#builder,#adventure-section,#saved-section,#rewards-panel,#spatial-tools) { height:100%; min-height:0; overflow:auto; padding:16px; }
+.explore-layout > #builder,.explore-layout > #adventure-section { display:flex; flex-direction:column; overflow:hidden; padding:0; border:1px solid var(--line); border-radius:10px; background:#f7f6ef; }
+.panel-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.builder-scroll { flex:1; padding:18px; }
+.builder-actions { flex:0 0 auto; padding:10px 14px; border-top:1px solid var(--line); background:#e9efe1; }
+.builder-actions .btn { font-size:.8rem; }
+#quest-content { flex:1; padding:12px; }
+#quest-overview,.quest-active #quest-overview { background:var(--ink); color:#f5f3eb; padding:14px 16px; border-radius:0; }
+#quest-overview h2,.quest-active #quest-overview h2 { font-size:1.55rem; }
+#quest-overview .eyebrow { color:#d5bb91; margin-bottom:6px; }
+#quest-overview .quest-facts { color:#d5e4ce; margin:8px 0; }
+#quest-overview .progress-heading { color:#eef3e7; }
+#quest-overview progress::-webkit-progress-value { background:#b8d49f; }
+#quest-overview progress::-moz-progress-bar { background:#b8d49f; }
+#quest-overview .progress-disclaimer { display:none; }
+.journey-toolbar { flex:0 0 auto; margin:0; padding:4px 10px; gap:8px; border:0; background:#dfeada; }
+.journey-toolbar button { font-size:.75rem; min-height:44px; padding:6px; }
+.journey-toolbar [aria-pressed="true"] { text-decoration:none; border-bottom:2px solid var(--forest); color:#153e30; }
+.quest-guidance { padding:4px 2px; margin:0; border:0; background:transparent; }
+.next-discovery h3 { font-size:1.5rem; }
+.live-adventure { padding-top:8px; margin-top:8px; }
+.live-adventure details { margin-top:8px; }
+.quest-action-bar { flex:0 0 auto; position:relative; padding:8px 12px; border-top:1px solid var(--line); background:#e8efdf; }
+.quest-action-bar .live-actions { margin:0; gap:4px 10px; align-items:center; }
+.quest-action-bar .live-actions button { min-height:44px; font-size:.76rem; }
+.quest-action-bar:not(.tracking) #live-toggle { background:var(--ink); color:#fff; }
+.quest-action-bar:not(.tracking) #live-check-in,.quest-action-bar.complete #live-check-in { display:none; }
+.quest-action-bar .next-actions { margin-top:2px; gap:4px 10px; align-items:center; }
+.quest-action-bar .next-actions button { font-size:.72rem; min-height:44px; padding:4px 0; }
+#next-map { border:0; background:transparent; text-decoration:underline; }
+#open-journey { display:none; }
+#journey-details > summary { display:block; min-height:44px; font-size:.78rem; margin:0; }
+#journey-details .journey-heading { display:none; }
+body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:none; }
+.map-and-results,.quest-active .map-and-results { height:100%; min-height:0; gap:8px; }
+.map-frame,.quest-active .map-frame { min-height:0; border-radius:10px; }
+#map,.quest-active #map { min-height:0; height:auto; flex:1; }
+.map-heading { flex:0 0 auto; padding:4px 12px; min-height:44px; font-size:.75rem; background:#edf2e6; }
+.map-caption { flex:0 0 auto; padding:4px 12px; background:#f7f6ef; }
+.map-route-summary,.quest-active .map-route-summary { flex:0 0 auto; padding:6px 12px; max-height:45%; overflow:auto; position:relative; }
+#map-route-metrics { font-size:.8rem; display:inline; margin-right:12px; }
+#map-route-status { margin:2px 0; font-size:.72rem; }
+#route-details { font-size:.72rem; }
+#route-details > summary { min-height:36px; align-content:center; }
+#route-details .route-information { margin-top:8px; }
+#route-details .routing-attribution { display:block; margin:6px 0; }
+#walking-route { min-height:44px; }
+#welcome { display:none; }
+#about-dialog { width:min(650px,calc(100vw - 24px)); max-height:80dvh; overflow:auto; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:20px; }
+#about-dialog::backdrop { background:#113e3080; }
+#about-dialog form { position:sticky; top:-20px; padding:8px 0; background:var(--paper); text-align:right; }
+#about-dialog h2 { font-family:var(--display); }
+#about-data { max-width:none; }
+.reward-toast { bottom:16px; right:auto; left:20px; }
+@media (min-width:701px) and (max-width:1000px) {
+  .site-header { padding:6px 12px; flex-wrap:nowrap; gap:8px; }
+  .site-header .brand { font-size:1.3rem; }
+  .site-header nav { flex:1; gap:0; }
+  .site-header nav a { font-size:.7rem; padding:8px; }
+  .header-utilities { gap:4px; }
+  .site-header #about-open,.site-header #pwa-install { font-size:.68rem; padding:6px; }
+  .explore-layout,.quest-active .explore-layout { grid-template-columns:310px minmax(0,1fr); gap:10px; height:auto; }
+}
+@media (max-width:700px) {
+  .site-header { padding:6px 12px; min-height:50px; }
+  .site-header .brand { font-size:1.4rem; }
+  .header-utilities { margin-left:auto; }
+  .site-header #pwa-install,.site-header #about-open { position:static; font-size:.7rem; padding:6px; }
+  #main-navigation { position:fixed; z-index:1000; left:0; right:0; bottom:0; width:100%; margin:0; padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px)); background:var(--ink); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px; }
+  #main-navigation a { padding:8px 2px; font-size:.7rem; min-height:48px; align-content:center; border:0; }
+  #main-navigation a[aria-current="page"] { border:0; background:#2b6247; }
+  .page-shell { padding:4px 8px calc(60px + env(safe-area-inset-bottom,0px)); }
+  .feedback { min-height:0; font-size:.7rem; max-height:52px; }
+  .quest-nav { display:flex; flex:0 0 auto; gap:4px; margin:0 0 4px; border:0; background:transparent; }
+  .quest-nav button { flex:1; padding:4px; font-size:.7rem; min-height:44px; }
+  body:not([data-view="explore"]) .quest-nav { display:flex; }
+  .explore-layout,.quest-active .explore-layout { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,.45fr) minmax(0,.55fr); height:auto; min-height:0; gap:6px; }
+  .map-and-results,.quest-active .map-and-results { grid-column:1; grid-row:1; order:0; width:100%; height:100%; }
+  .explore-layout > :is(#builder,#adventure-section,#saved-section,#rewards-panel,#spatial-tools),.quest-active #builder,.quest-active #adventure-section { grid-column:1; grid-row:2; height:100%; min-height:0; overflow:auto; padding:12px; order:0; }
+  .explore-layout > #builder,.explore-layout > #adventure-section { overflow:hidden; padding:0; }
+  #map,.quest-active #map { min-height:0; height:auto; }
+  .map-frame,.quest-active .map-frame { flex:1; }
+  .map-caption { display:none; }
+  .map-heading { padding:2px 10px; font-size:.7rem; }
+  #map-route-summary { padding:4px 10px; }
+  #map-route-status { font-size:.68rem; }
+  #route-details > summary { min-height:32px; }
+  #quest-overview,.quest-active #quest-overview { padding:8px 12px; }
+  #quest-overview h2,.quest-active #quest-overview h2 { font-size:1.25rem; }
+  #quest-overview .eyebrow { display:none; }
+  #quest-overview .quest-facts { margin:4px 0; font-size:.65rem; }
+  #quest-overview .progress-heading { font-size:.7rem; }
+  #quest-overview progress { margin:4px 0; }
+  .journey-toolbar { padding:0 8px; }
+  .journey-toolbar button { min-height:44px; font-size:.7rem; }
+  #quest-content { padding:8px 12px; }
+  .quest-action-bar { padding:4px 10px; }
+  .quest-action-bar .live-actions button,.quest-action-bar .next-actions button { font-size:.7rem; }
+  .next-discovery h3 { font-size:1.25rem; }
+  .live-adventure p { font-size:.72rem; }
+  body[data-mobile-view="map"] .explore-layout { grid-template-rows:minmax(0,1fr); }
+  body[data-mobile-view="map"] .explore-layout > :not(.map-and-results) { display:none!important; }
+  body[data-mobile-view="map"] .map-and-results { display:flex; }
+  body[data-mobile-view="details"] .explore-layout { grid-template-rows:minmax(0,1fr); }
+  body[data-mobile-view="details"] .map-and-results { display:none; }
+  body[data-mobile-view="details"] .explore-layout > :not(.map-and-results) { grid-row:1; }
+  body[data-view="spatial"][data-mobile-view="split"] .explore-layout { grid-template-rows:minmax(0,.45fr) minmax(0,.55fr); }
+  .reward-toast { bottom:calc(68px + env(safe-area-inset-bottom,0px)); left:16px; }
+}
+@media (max-height:700px) {
+  .feedback:not(.error) { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); }
+  .map-caption { display:none; }
+  .site-header { padding-top:4px; padding-bottom:4px; }
+  .site-header .brand { font-size:1.3rem; }
+  #quest-overview,.quest-active #quest-overview { padding:10px 12px; }
+  #quest-overview h2,.quest-active #quest-overview h2 { font-size:1.3rem; }
+  #quest-overview .eyebrow { display:none; }
+}
+.next-discovery h3 #next-map { font:inherit; line-height:inherit; text-align:left; color:inherit; text-decoration:none; padding:0; min-height:44px; }
+@media (max-width:700px) {
+  #quest-overview .quest-facts { display:none; }
+  #quest-overview,.quest-active #quest-overview { padding:7px 12px; }
+  #quest-overview h2,.quest-active #quest-overview h2 { font-size:1.15rem; line-height:1.15; }
+  #quest-overview .progress-heading { margin-top:5px; }
+  #quest-overview progress { height:4px; }
+  .quest-action-bar:not(.tracking) { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+  .quest-action-bar:not(.tracking) .live-actions,.quest-action-bar:not(.tracking) .next-actions { display:contents; }
+  .quest-action-bar:not(.tracking) #live-recenter { display:none; }
+  .quest-action-bar #quick-visit { text-align:left; }
+  .next-discovery h3 { margin:0; }
+}
+@media (max-height:700px) {
+  #quest-overview .quest-facts { display:none; }
+  #quest-overview .progress-heading { margin-top:5px; }
+  #quest-overview progress { margin:4px 0; height:4px; }
+  #quest-overview,.quest-active #quest-overview { padding:8px 12px; }
+}
+/* Reward feedback stays clear of the fixed visit/tracking actions. */
+.reward-toast { bottom:160px; right:16px; left:auto; }
+@media (max-width:700px) { .reward-toast { bottom:calc(210px + env(safe-area-inset-bottom,0px)); } }
+/* Query results share the map pane but cannot consume its whole height. */
+.map-and-results #spatial-section { max-height:35%; min-height:0; overflow:auto; flex:0 1 auto; }
+.quest-nav [aria-pressed="true"] { text-decoration:none; border-bottom:2px solid var(--forest); color:var(--ink); background:#e4ecdc; }
