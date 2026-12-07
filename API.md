@@ -347,3 +347,39 @@ See the [official response documentation](https://giscience.github.io/openroutes
 for geometry, summary and waypoint semantics.
 
 `way_points` contains validated vertex indices into the returned walking LineString, in origin/stop order. The map splits that cached geometry into incoming legs. Visit updates recolour legs without requesting routing or changing stored geometry. Adjacent equal indices mean the same snapped waypoint; no extra line is invented.
+
+## Time-based generation
+
+`POST /api/adventures/` accepts `planning_mode` (`distance` by default, or `time`).
+Time mode additionally requires `time_budget_minutes`: 15, 30, 45 or 60.
+Existing coordinate/category/1–10-stop validation, session ownership and CSRF apply.
+Example JSON (use the same guest session and CSRF header as other mutations):
+
+```json
+{"lat":53.3444444444,"lng":-6.2577777778,"categories":["street_art","public_art","heritage"],"planning_mode":"time","time_budget_minutes":45,"stop_count":4,"title":"45-minute discoveries"}
+```
+
+Successful responses add `planning_mode` and `planning`. Distance/legacy responses
+have `planning_mode="distance"`, `planning={}`. Time metadata includes `mode`,
+`time_budget_s`, `pace="balanced"`, `walking_s`, `visiting_s`, `buffer_s`, `total_s`,
+`walking_distance_m`, `selected_stops`, `reduced_by`, `visit_seconds` keyed by Place
+ID, `reachability_s`, `isochrone` (WGS84 Polygon/MultiPolygon), a `stale` flag and the validated
+`route` object in the existing walking-route format. All durations use seconds.
+`search_area` is null for time quests; `path` is still the projected sequence
+serialized to WGS84. `total_distance_m` retains its existing straight-line meaning.
+
+`total_s` must fit the budget before saving. Reduced stop counts produce a warning.
+HTTP 400 covers invalid budgets, no candidates, exhausted bounded search and the
+30-second attempt cooldown. HTTP 503 covers missing credentials, reachability,
+routing/schema/snapping failures, provider timeouts and access/quota failures.
+Errors never contain raw provider messages or credentials. Failed regeneration
+leaves the saved quest untouched. An intervening quest update is rejected before
+replacement. No unvalidated time quest is returned; distance mode remains usable.
+
+GET/list restores saved planning metadata. Regeneration defaults to saved mode and
+budget; changing `planning_mode` to `distance` clears timing metadata on successful
+regeneration. `walking-route/` reuses a saved time route after normal ownership,
+CSRF and source-coordinate consistency checks. Progress/GPS/XP APIs are unchanged.
+
+If staff move an attraction after generation, `planning.stale=true` and
+`planning.route=null`: regenerate before relying on the saved time estimate.

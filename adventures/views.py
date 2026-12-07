@@ -24,6 +24,7 @@ from .authentication import GuestSessionCSRF
 from .generation import generate_adventure
 from .models import Adventure, AdventureStop
 from .routing import unavailable, walking_route
+from .time_planning import generate_time_adventure
 from .rewards import award_check_in, reward_summary
 from .serializers import (
     AdventureInputSerializer, AdventureSerializer, RegenerateSerializer, RenameSerializer,
@@ -123,9 +124,20 @@ class AdventureViewSet(viewsets.ModelViewSet):
         page = self.paginate_queryset(queryset)
         return self.get_paginated_response(AdventureSerializer(page, many=True).data)
 
-    def store_generation(self, adventure, values, start):
+    def prepare_generation(self, request, values, start):
+        if values['planning_mode'] == 'time':
+            now = time.time()
+            if now - request.session.get('time_planning_requested_at', 0) < 30:
+                raise serializers.ValidationError({'detail': 'Please wait 30 seconds between time-planning attempts.'})
+            request.session['time_planning_requested_at'] = now
+            # Persist the cooldown even if a provider failure returns HTTP 503.
+            request.session.save()
+            return generate_time_adventure(start, values['categories'], int(values['time_budget_minutes']) * 60, values['stop_count'])
+        return generate_adventure(start, values['categories'], values['radius_m'], values['stop_count'])
+
+    def store_generation(self, adventure, values, start, generated):
         # Callers wrap geometry and stop replacement in one atomic transaction.
-        generated = generate_adventure(start, values["categories"], values["radius_m"], values["stop_count"])
+        adventure.planning = generated.get("planning", {})
         adventure.title = values["title"]
         adventure.start = start
         adventure.radius_m = values["radius_m"]
@@ -146,13 +158,15 @@ class AdventureViewSet(viewsets.ModelViewSet):
         return adventure
 
     @extend_schema(request=AdventureInputSerializer, responses={201: AdventureSerializer})
-    @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = AdventureInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         adventure = Adventure(owner_uuid=guest_owner(request, create=True))
-        self.store_generation(adventure, serializer.validated_data, serializer.projected_start)
-        return Response(self.read(adventure), status=201)
+        # Provider I/O is outside a database transaction/lock.
+        generated = self.prepare_generation(request, serializer.validated_data, serializer.projected_start)
+        with transaction.atomic():
+            self.store_generation(adventure, serializer.validated_data, serializer.projected_start, generated)
+            return Response(self.read(adventure), status=201)
 
     @extend_schema(request=RenameSerializer, responses=AdventureSerializer)
     @transaction.atomic
@@ -167,9 +181,10 @@ class AdventureViewSet(viewsets.ModelViewSet):
 
     @extend_schema(request=RegenerateSerializer, responses=AdventureSerializer)
     @action(detail=True, methods=["post"])
-    @transaction.atomic
     def regenerate(self, request, **kwargs):
-        adventure = self.get_object()
+        with transaction.atomic():
+            adventure = self.get_object()
+        original_updated = adventure.updated_at
         reject_unknown(request.data, RegenerateSerializer().fields)
         start = adventure.start.clone()
         geographic = start.clone()
@@ -177,15 +192,22 @@ class AdventureViewSet(viewsets.ModelViewSet):
         # Merge edits with saved criteria so omitted fields retain their values.
         defaults = {"title": adventure.title, "lat": geographic.y, "lng": geographic.x,
             "radius_m": adventure.radius_m, "categories": adventure.categories,
-            "stop_count": adventure.requested_stops}
+            "stop_count": adventure.requested_stops, "planning_mode": adventure.planning.get("mode", "distance")}
+        if adventure.planning:
+            defaults["time_budget_minutes"] = adventure.planning["time_budget_s"] // 60
         serializer = RegenerateSerializer(data={**defaults, **request.data})
         serializer.is_valid(raise_exception=True)
         if adventure.stops.filter(visited_at__isnull=False).exists() and not serializer.validated_data["confirm_reset"]:
             raise serializers.ValidationError({"confirm_reset": "Regeneration resets visited progress; set confirm_reset to true to continue."})
         if "lat" in request.data or "lng" in request.data:
             start = serializer.projected_start
-        self.store_generation(adventure, serializer.validated_data, start)
-        return Response(self.read(adventure))
+        generated = self.prepare_generation(request, serializer.validated_data, start)
+        with transaction.atomic():
+            adventure = self.get_object()
+            if adventure.updated_at != original_updated:
+                raise serializers.ValidationError({'detail': 'This quest changed while planning. Reopen it before regenerating.'})
+            self.store_generation(adventure, serializer.validated_data, start, generated)
+            return Response(self.read(adventure))
 
     @extend_schema(request=StopProgressSerializer, responses=AdventureSerializer)
     @action(detail=True, methods=["patch"], url_path=r"stops/(?P<stop_id>\d+)")
@@ -259,6 +281,9 @@ class AdventureViewSet(viewsets.ModelViewSet):
         if any(abs(stop.place.point.x - xy[0]) > .001 or abs(stop.place.point.y - xy[1]) > .001
                 for stop, xy in zip(stops, adventure.path.coords[1:])):
             return Response(unavailable("An attraction has moved in the data; regenerate the adventure first."))
+        if adventure.planning.get('route'):
+            # Reuse the generation-time validated route, after the source-coordinate check.
+            return Response(adventure.planning['route'])
         # Limit provider requests per session; frontend progress uses cached routes.
         now = time.time()
         if now - request.session.get("walking_route_requested_at", 0) < 30:

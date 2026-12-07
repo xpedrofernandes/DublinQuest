@@ -9,7 +9,7 @@ Instead of following a fixed tour, you choose where to start, what interests you
 ## How it works
 
 1. Choose an imported place suggestion, a popular starting-point shortcut, or click the map.
-2. Select your interests, a search radius and the number of stops.
+2. Select your interests, a search radius or available time, and the number of stops.
 3. Explore the suggested stops using the map and an ordered list of places.
 4. Follow your quest journey, mark stops as visited and keep track of your progress.
 
@@ -293,7 +293,7 @@ Public GeoJSON endpoints provide place/park listings, category filters, proximit
 1. Open http://localhost:8000/ and search for **Thomas Moore**, select a popular
    starting point, or click the map. Autocomplete searches imported names only;
    popular shortcuts are separate reference coordinates, not verified entrances.
-2. Choose categories, radius and stop count, then build a quest. It saves
+2. Choose categories, distance or time mode, and stop count, then build a quest. It saves
    automatically in this browser without an account.
 3. Use the map and journey together. The app fits the viewport: desktop keeps a contextual panel beside the map,
    while mobile has persistent bottom navigation and Map / Next stop / Itinerary
@@ -395,6 +395,36 @@ Clearing the session loses access to rewards; there is no cross-browser account.
 GPS-assisted rewards validate reported coordinates, not physical attendance.
 See [reward testing](FRONTEND_TESTING.md#xp-and-achievements).
 
+## Explore by Time
+
+Choose **Explore by Time** in the planner, then 15, 30, 45 or 60 minutes and your
+preferred stop count. A valid ORS key is required. The budget includes the whole
+one-way walking route, estimated visits and a two-minute buffer. Balanced short
+visits assume 3 minutes for street art, 4 for public art, 8 for heritage and 15 for
+parks. These are planning assumptions, not measured behaviour or a completion-time
+guarantee. Fewer stops may be selected to fit.
+
+A subdued green isochrone shows walking reachability for candidate discovery;
+**Hide reachable area** toggles it. It does not prove that a multi-stop tour fits.
+The saved quest shows a compact walking/visiting/buffer/total estimate and reuses
+its validated walking route. Progress, tracking, check-ins and rewards work as
+before. Regeneration recalculates estimates and resets progress after confirmation.
+If reachability or full-route validation fails, no time quest is saved; choose
+Explore by Distance instead. There is no invented walking-time fallback.
+
+After updating an existing installation, build the image, apply migrations, then
+restart web:
+
+```bash
+docker compose build web
+docker compose run --rm -T web python manage.py migrate --noinput
+docker compose up -d --wait web
+```
+
+No dataset reimport is required. Existing distance quests retain their stops and
+progress. [Architecture](ARCHITECTURE.md#time-based-adventure-planning) explains
+the bounded algorithm and provider limitations.
+
 ## Pedestrian routing
 
 Walking routes and estimated walking distance/duration require a valid
@@ -413,11 +443,14 @@ numbered legs, and **View straight-line sequence** switches views. Times exclude
 visits; source markers stay in place and access/entrances are not verified. Shared
 streets can cause legs to overlap visually.
 
-Pending results, successful routes and failures are cached in page memory.
+Distance-mode results, failures and pending requests are cached in page memory.
 Progress updates, pan/zoom, view toggles and reopening a cached quest do not
 request routing again. Regeneration or changed stops invalidate the cache;
 reloading the page clears it. A 30-second server-side session cooldown limits
-requests. Reload or regenerate later to retry a cached failure.
+requests. Reload or regenerate later to retry a cached failure. Time quests also
+retain their accepted route in the database, so reopening after a reload does not
+repeat Directions. Their budget validation happens before saving, as described
+in [Explore by Time](#explore-by-time).
 
 Missing/invalid credentials, provider errors or unroutable points automatically
 restore the dashed sequence without affecting saved quests. This fallback joins

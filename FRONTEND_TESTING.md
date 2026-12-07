@@ -735,3 +735,60 @@ boundaries remained passing. Two concurrent Chrome startup stalls were interrupt
 the final suites ran successfully in smaller batches. Actual desktop zoom,
 physical Android/iOS standalone behavior and a new Render release remain manual
 checks. No live routing calls were made; original development data was preserved.
+
+## Time-based adventures
+
+After building this version and applying migrations, select Trinity College,
+choose **Explore by Time**, select 45 minutes, choose street art/public art/heritage
+and request four stops. Build the quest. Expect a saved route only after the full
+walking + visiting + buffer estimate fits 45 minutes. Exact stops/times depend on
+the live provider and database, not the illustrative values below.
+
+Check the compact breakdown, then Route info → Hide/Show reachable area. The
+isochrone is a candidate boundary, not the full-tour validation. Toggle route views,
+mark/undo visits, reopen the saved quest and reload: its validated route/estimates
+should restore without a new Directions request. Check GPS and rewards normally.
+Edit/regenerate with reset confirmation; switch to distance mode and verify the
+time overlay disappears. Test desktop and mobile Map/Next stop/Itinerary/Plan quest
+navigation. Provider failures should keep the builder/current quest usable and
+suggest distance planning, never claim an unvalidated time budget fits.
+
+For deterministic browser testing, create a **separate disposable** PostGIS database
+whose name starts `dq_time_`, initialize PostGIS as an administrator, then migrate
+and run the four standard imports against it using `DATABASE_NAME`. Never use the
+normal or cloud database. Start the fixture app, after building the web image:
+
+```bash
+docker compose run -d --name dq-time-browser -p 127.0.0.1:8001:8000 -e DATABASE_NAME=dq_time_workspace -e ORS_API_KEY= web sh -c 'python manage.py collectstatic --noinput && python tests/browser/time_server.py'
+DQ_TEST_URL=http://localhost:8001 python tests/browser/test_time_adventures.py
+```
+
+The host test runner needs Playwright and Chrome as described earlier. The explicit
+`time_server.py` entrypoint refuses a non-`dq_time_` database. It mocks outbound ORS
+responses only; the UI, sessions, CSRF, PostGIS selection, saving, progress and GPS
+validation are real. No test provider switches/endpoints exist in the production
+application. For the other six suites, use the same test URL. Stop/remove only this
+test container afterwards; do not delete the regular database or volumes.
+
+A limited live check on 7 December 2026 used Trinity College, four requested stops
+and street_art/public_art/heritage with 45 minutes. ORS returned 676 seconds walking
+and 938.9 m; 1,140 seconds of assumed visits plus 120 seconds buffer yielded
+1,936 seconds (32.3 minutes). Stops were Normal People, Thomas Moore Statue, Henry
+Grattan Statue and Freemasons Hall. This was a real provider measurement, queried
+without saving a quest. Browser fixtures instead return 600 seconds/1,400 m and
+draw straight test geometry; screenshots from those runs are not real walking
+network evidence. Account quotas and physical outdoor completion times are not
+validated by these tests.
+
+Final local verification (7 December 2026): 106 Django/PostGIS tests passed and
+all seven browser scripts passed against the isolated fixture app, including the
+existing adventure, workspace, Live Adventure, PWA, rewards and viewport suites.
+The new time suite covers mode changes, estimates, overlay controls, saved/reloaded
+route reuse, GPS, manual progress, regeneration and provider-error feedback.
+Desktop 1366×768 and mobile 390×844 captures were inspected; the existing viewport
+suite also exercised its desktop/tablet/mobile/landscape sizes. The captures at
+`/tmp/dq-time-desktop.png` and `/tmp/dq-time-mobile.png` use mocked tiles/routing.
+Django checks, migration consistency, API schema validation, dependency and Compose
+checks passed; HTTPS configuration checks passed with two existing explicit
+silences. One Chrome startup stalled and was stopped before the successful serial
+runs. Physical-device GPS/installation and a Render release remain manual checks.

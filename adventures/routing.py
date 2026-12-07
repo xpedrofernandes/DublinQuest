@@ -23,7 +23,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def walking_route(path):
+def walking_route(path, *, timeout=10):
     key = settings.ORS_API_KEY.strip()
     if not key:
         return unavailable("Walking routing is not configured.")
@@ -36,7 +36,7 @@ def walking_route(path):
         "User-Agent": "DublinQuest/1.0 (university exploration application)",
     })
     try:
-        with urllib.request.build_opener(NoRedirect()).open(request, timeout=10) as response:
+        with urllib.request.build_opener(NoRedirect()).open(request, timeout=timeout) as response:
             # Read one byte beyond the limit to detect oversized provider responses.
             raw = response.read(2_000_001)
         if len(raw) > 2_000_000 or key.encode() in raw:

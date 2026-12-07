@@ -1739,3 +1739,6 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
 /* Query results share the map pane but cannot consume its whole height. */
 .map-and-results #spatial-section { max-height:35%; min-height:0; overflow:auto; flex:0 1 auto; }
 .quest-nav [aria-pressed="true"] { text-decoration:none; border-bottom:2px solid var(--forest); color:var(--ink); background:#e4ecdc; }
+
+/* Keep the time estimate bounded on phones; complete details can scroll within the map summary. */
+.time-breakdown {font-size:.78rem;line-height:1.4;margin:.2rem 0;max-height:4.2em;overflow:auto;}

@@ -13,6 +13,8 @@ from .models import Adventure, AdventureStop
 
 class AdventureInputSerializer(serializers.Serializer):
     # Accept exploration criteria only; IDs, ownership and geometry are server-managed.
+    planning_mode = serializers.ChoiceField(choices=["distance", "time"], default="distance")
+    time_budget_minutes = serializers.ChoiceField(choices=[15, 30, 45, 60], required=False)
     title = serializers.CharField(max_length=120, default="Dublin adventure")
     lat = serializers.FloatField(min_value=-90, max_value=90)
     lng = serializers.FloatField(min_value=-180, max_value=180)
@@ -23,7 +25,7 @@ class AdventureInputSerializer(serializers.Serializer):
     def to_internal_value(self, data):
         reject_unknown(data, self.fields)
         # Python booleans are numeric subclasses, but are not valid coordinates/counts.
-        for key in ("lat", "lng", "radius_m", "stop_count"):
+        for key in ("lat", "lng", "radius_m", "stop_count", "time_budget_minutes"):
             if isinstance(data.get(key), bool):
                 raise serializers.ValidationError({key: "Provide a number, not a boolean."})
         return super().to_internal_value(data)
@@ -34,6 +36,8 @@ class AdventureInputSerializer(serializers.Serializer):
         return sorted(value)
 
     def validate(self, attrs):
+        if attrs["planning_mode"] == "time" and "time_budget_minutes" not in attrs:
+            raise serializers.ValidationError({"time_budget_minutes": "Choose 15, 30, 45 or 60 minutes."})
         # Reuse the spatial API's finite/range/transformation checks.
         query = NearbyQuerySerializer(data={key: attrs[key] for key in ("lat", "lng", "radius_m")})
         query.is_valid(raise_exception=True)
@@ -118,6 +122,8 @@ class AdventureSerializer(serializers.ModelSerializer):
     search_area = WGS84GeometryField("Polygon", read_only=True)
     path = WGS84GeometryField("LineString", read_only=True)
     stops = AdventureStopSerializer(many=True, read_only=True)
+    planning = serializers.SerializerMethodField()
+    planning_mode = serializers.SerializerMethodField()
     progress = serializers.SerializerMethodField()
     warnings = serializers.SerializerMethodField()
     total_distance_m = serializers.SerializerMethodField()
@@ -132,9 +138,23 @@ class AdventureSerializer(serializers.ModelSerializer):
             "percent": round(100 * visited / len(stops), 2) if stops else 0,
             "complete": bool(stops) and visited == len(stops)}
 
+    def get_planning(self, obj) -> dict:
+        if not obj.planning:
+            return {}
+        stops = list(obj.stops.all())
+        coordinates = list(obj.path.coords) if obj.path else []
+        stale = len(coordinates) != len(stops) + 1 or any(
+            abs(stop.place.point.x - xy[0]) > .001 or abs(stop.place.point.y - xy[1]) > .001
+            for stop, xy in zip(stops, coordinates[1:]))
+        # Staff edits must not turn a saved estimate into a claim about a new location.
+        return {**obj.planning, 'stale': stale, 'route': None if stale else obj.planning.get('route')}
+
+    def get_planning_mode(self, obj) -> str:
+        return obj.planning.get("mode", "distance")
+
     def get_warnings(self, obj) -> list[str]:
         count = len(obj.stops.all())
-        return [f"Only {count} distinct eligible locations were available; {obj.requested_stops} were requested."] if count < obj.requested_stops else []
+        return [f"Only {count} locations were selected within the planning constraints; {obj.requested_stops} were requested."] if count < obj.requested_stops else []
 
     def get_total_distance_m(self, obj) -> float:
         # These are saved straight-line leg distances, not provider walking distance.
@@ -146,7 +166,7 @@ class AdventureSerializer(serializers.ModelSerializer):
     class Meta:
         model = Adventure
         fields = ["id", "title", "start", "radius_m", "categories", "requested_stops", "search_area", "path",
-            "stops", "progress", "warnings", "total_distance_m", "sequence_notice", "created_at", "updated_at"]
+            "planning_mode", "planning", "stops", "progress", "warnings", "total_distance_m", "sequence_notice", "created_at", "updated_at"]
 
 
 class CheckInMetadataSerializer(serializers.Serializer):

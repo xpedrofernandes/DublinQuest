@@ -342,3 +342,19 @@ the web container disappear on replacement; PostgreSQL data persists separately.
 Keep the original [local setup](README.md#running-locally) available during cloud
 verification. Provider costs, actual proxy behaviour, PostGIS/TLS permissions,
 resource limits and live deployment still require confirmation on your account.
+
+### Time-planning release
+
+Apply migration `adventures/0003_adventure_planning` through the existing release
+procedure before starting this version. No dataset imports are needed for an
+already populated database. `ORS_API_KEY` now also enables time planning and needs
+access to the foot-walking Isochrones and Directions services. Configure it only
+on the server. Without it, distance planning remains available, but time planning
+returns an explicit error. The new JSON field is additive; back up as normal.
+Rolling back application code preserves metadata; do not reverse/drop the field
+as a routine rollback. Saved validated time routes persist until regeneration.
+
+Each time attempt uses one isochrone and up to three Directions requests with
+six-second socket timeouts. Review real account quotas and worker latency before
+heavy public use; a per-session cooldown does not cap total account consumption.
+This feature has not been deployed to or load-tested on Render by this change.

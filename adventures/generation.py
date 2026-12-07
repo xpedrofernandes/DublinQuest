@@ -9,8 +9,8 @@ from places.spatial import buffered_search_area, nearby_places
 SEQUENCE_NOTICE = "Straight-line suggested sequence, not pedestrian routing or walking directions. Park points are representative locations, not verified entrances."
 
 
-def generate_adventure(start, categories, radius_m, stop_count):
-    queryset = Place.objects.filter(active=True, category__in=categories).exclude(park__active=False)
+def generate_adventure(start, categories, radius_m, stop_count, *, eligible_queryset=None):
+    queryset = (eligible_queryset if eligible_queryset is not None else Place.objects.all()).filter(active=True, category__in=categories).exclude(park__active=False)
     candidates = []
     seen_points = set()
     for place in nearby_places(queryset, start, radius_m):

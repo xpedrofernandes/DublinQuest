@@ -129,3 +129,7 @@ SPECTACULAR_SETTINGS = {
         ("heritage", "Heritage and landmarks"), ("park", "Parks"),
     ]},
 }
+
+# Balanced short-visit assumptions; centralised, not claims about visitor behaviour.
+TIME_PLANNING_VISIT_SECONDS = {"street_art": 180, "public_art": 240, "heritage": 480, "park": 900}
+TIME_PLANNING_BUFFER_S = 120

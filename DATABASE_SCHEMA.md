@@ -37,6 +37,7 @@ erDiagram
         Point start_2157
         Polygon search_area_2157
         LineString path_2157
+        JSON planning
     }
     AdventureStop {
         bigint id PK
@@ -130,3 +131,12 @@ docker compose run --rm web python manage.py makemigrations --check --dry-run
 The SQL script creates only the named test database if missing; it does not reset the application database. `--keepdb` reuses the prepared test database so Django does not need database-creation privileges. Never point the test database name at the application database.
 
 Verified against Docker/PostGIS: initial migrations apply from an empty test schema; coordinate round trips preserve longitude/latitude; Point, Polygon and LineString values round-trip; all five spatial indexes exist; source/stop uniqueness and radius constraints reject invalid writes; used places resist deletion; deleting adventures removes their stops. Model/API tests use clearly synthetic fixtures and roll back their records. Migration `places.0002` permits null provenance on staff-created records instead of falsely assigning an external dataset publisher. API clients cannot change source links or keys; imported records and their four DatasetSources remain unchanged.
+
+### Saved time-planning metadata
+
+Migration `adventures/0003_adventure_planning` adds `Adventure.planning` (JSONField,
+default `{}`, blank allowed). Existing quests remain distance quests. Time quests
+retain budget, visit assumptions, validated walking/total estimates, a WGS84
+isochrone and the whitelisted pedestrian response. Their existing projected
+LineString remains the straight-line sequence, and `search_area` is null rather
+than an incorrectly labelled radius. No reward, GPS, place or park records change.

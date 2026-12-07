@@ -143,7 +143,9 @@ The browser caches in-flight requests, results and failures by quest/path/stop
 geometry. Progress and view switches reuse that cache; regeneration invalidates
 it and a page reload clears it. `adventures/views.py` checks ownership/CSRF and
 applies a 30-second per-session Directions cooldown. This is not a global,
-API-key-wide rate limiter or a server-side route-result cache.
+API-key-wide rate limiter or a distance-mode server-side route-result cache.
+Time quests additionally persist their accepted route and duration estimates;
+see [Time-based planning](#time-based-adventure-planning).
 
 ### Options for a fixed origin and free final stop
 
@@ -224,3 +226,67 @@ change using existing fields. Tests should use fixed point sets/matrix fixtures,
 including ties, one/ten stops, rivers/detours, asymmetric costs, unreachable nodes,
 provider failures, no-key fallback and preserved existing quest order. Benchmark
 route quality separately; no improvement percentage is claimed without measurement.
+
+## Time-based adventure planning
+
+Time mode extends the existing guest-owned Adventure API; distance mode remains
+the default. `adventures/time_planning.py` calls the fixed server-side HeiGIT
+`/openrouteservice/v2/isochrones/foot-walking` endpoint, using `[longitude, latitude]`,
+`range_type=time` and seconds. Reachability time reserves the two-minute buffer
+and the shortest selected category visit. The valid Polygon/MultiPolygon is
+transformed from WGS84 to EPSG:2157. PostGIS `point__coveredby` (including boundaries,
+with the existing Point GiST index) finds candidates. Active/category/park filters,
+coincident-point exclusion and a conservative 5 km candidate cap still apply.
+
+An isochrone is a discovery boundary, not a full-itinerary feasibility test.
+The existing deterministic category-reservation and greedy nearest-next algorithm
+selects a fixed-start, free-end itinerary. Balanced visit estimates live centrally
+in `config/settings.py`: street_art 180, public_art 240, heritage 480 and park 900
+seconds; `TIME_PLANNING_BUFFER_S=120`. There is no pace selector in this version.
+These are short-visit assumptions, not scientific visitor measurements.
+
+The complete ordered path is submitted to the existing validated foot-walking
+Directions helper. Acceptance requires **Directions duration + all visit estimates
++ buffer <= requested budget**. Only this final accepted route's figures are saved.
+Requested stops are tried first, then half the actual selected count, then one
+(at most three iterations/Directions calls). Invalid/unreachable/provider-error
+routes fail explicitly; over-budget or excessive visit-time selections are reduced.
+This may miss feasible alternatives or a larger feasible stop count: it is bounded,
+explainable planning, not optimal selection, pedestrian-distance optimisation or a
+guarantee of actual completion time. No assumed-speed straight-line duration is
+substituted. A 15-minute parks-only quest cannot fit a 15-minute visit plus buffer.
+
+One isochrone plus at most three Directions calls are made per attempt. Each has
+a six-second socket timeout and 2 MB response limit; timeout budgets are not a
+strict end-to-end wall-clock guarantee. A per-session 30-second cooldown persists
+even on HTTP 503. It is not a global provider-key rate limiter; public load can
+consume quotas across guests. Two synchronous Gunicorn workers can be occupied
+by slow providers. Account access, quotas and production load must be checked
+before extensive public use. No new infrastructure or automatic retries are added.
+Official [Isochrones](https://giscience.github.io/openrouteservice/api-reference/endpoints/isochrones/)
+and [hosted restrictions](https://giscience.github.io/openrouteservice/hosted-api-restrictions)
+cover endpoint capabilities; your HeiGIT dashboard is authoritative for account allowances.
+
+Migration `0003_adventure_planning` adds one blank/default-empty JSONField.
+`Adventure.planning` stores the mode, budget, Balanced pace, per-place visit seconds,
+duration breakdown, actual/reduced count, WGS84 isochrone and whitelisted validated
+walking response. Legacy/distance quests retain `{}` and their radius buffer.
+Time quests have `search_area=null`; the isochrone is distinct from a radius buffer.
+The Point/LineString remain EPSG:2157 and stops keep existing relationships.
+Estimates describe the saved generation, not remaining time or current provider
+conditions. Provider geometry is deliberately saved to avoid an immediate duplicate
+Directions request and to restore the validated route after page reload.
+
+Provider requests happen before the save transaction. Regeneration checks ownership
+and reset confirmation first, then locks/rechecks `updated_at` before replacing
+stops, preventing an intervening progress update from being silently overwritten.
+Failures do not replace the old quest. CSRF, private/no-store API responses, guest
+ownership and rewards are unchanged. Service workers do not cache these responses.
+The frontend consumes server estimates without repeating time-selection logic;
+its overlay is hidden outside the active quest, while editing or after mode changes.
+This reuses taught GeoDjango, GeoJSON, async fetch, Leaflet and server-side provider
+patterns. Isochrone planning and duration-budget integration are DublinQuest extensions.
+
+Restored time quests compare current attraction coordinates with the saved path.
+A moved attraction marks the timing metadata stale and withholds the cached route;
+the UI requests regeneration rather than presenting it as currently validated.

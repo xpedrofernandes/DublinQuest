@@ -5,7 +5,8 @@
   const $ = id => document.getElementById(id);
   const labels = {street_art: 'Street art', public_art: 'Public art', heritage: 'Heritage', park: 'Parks'};
   const state = {start: null, adventure: null, csrf: null, busy: false, savedNext: null, walking: null, walkingVisible: false, geometryKey: null, walkingLoading: false, walkingDetail: null};
-  let map, startMarker, radiusLayer, adventureLayer, spatialLayer, walkingLayer, straightLayer;
+  let map, startMarker, radiusLayer, adventureLayer, spatialLayer, walkingLayer, straightLayer, isochroneLayer;
+  let isochroneVisible = true;
   let live;
   let rewards = null;
   let rewardTimer;
@@ -52,6 +53,7 @@
     $('mobile-map').setAttribute('aria-pressed', String(mobileView === 'map'));
     $('mobile-follow').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'follow' && mobileView !== 'map'));
     $('journey-link').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'itinerary'));
+    syncIsochrone();
     requestAnimationFrame(() => map.invalidateSize({pan: false}));
   }
   // Navigation changes presentation only; the map, quest and route cache survive.
@@ -193,12 +195,32 @@
   function updateStartControls() {
     for (const id of ['generate', 'nearby', 'intersections']) $(id).disabled = !state.start || !state.csrf || state.busy;
   }
+  function syncPlanningMode() {
+    const time = $('planning-mode').value === 'time';
+    $('time-options').hidden = !time;
+    $('radius-option').hidden = time;
+    drawStart();
+    syncIsochrone();
+  }
+  function syncIsochrone() {
+    if (!map) return;
+    if (isochroneLayer) map.removeLayer(isochroneLayer);
+    const planning = state.adventure?.planning;
+    const visible = planning?.mode === 'time' && activity === 'explore' && !editingQuest;
+    $('isochrone-toggle').hidden = !visible;
+    $('isochrone-toggle').textContent = isochroneVisible ? 'Hide reachable area' : 'Show reachable area';
+    $('isochrone-toggle').setAttribute('aria-pressed', String(isochroneVisible));
+    if (visible && isochroneVisible) {
+      isochroneLayer = L.geoJSON(planning.isochrone, {interactive: false, style: {color: '#39795b', weight: 1, fillOpacity: .10}}).addTo(map);
+      isochroneLayer.bringToBack();
+    }
+  }
   function categories() { return [...document.querySelectorAll('[name="category"]:checked')].map(input => input.value); }
   function criteria() {
     if (!state.start) throw new Error('Choose a starting point using the map or place search.');
     const selected = categories();
     if (!selected.length) throw new Error('Choose at least one category.');
-    return {lat: state.start.lat, lng: state.start.lng, categories: selected, radius_m: Number($('radius').value), stop_count: Number($('stop-count').value), title: $('adventure-title').value.trim() || 'Dublin adventure'};
+    return {planning_mode: $('planning-mode').value, ...($('planning-mode').value === 'time' ? {time_budget_minutes: Number($('time-budget').value)} : {}), lat: state.start.lat, lng: state.start.lng, categories: selected, radius_m: Number($('radius').value), stop_count: Number($('stop-count').value), title: $('adventure-title').value.trim() || 'Dublin adventure'};
   }
   const metres = value => value >= 1000 ? `${(value / 1000).toFixed(2)} km` : `${Math.round(value)} m`;
   function icon(text, category = '', visited = false, next = false) {
@@ -218,6 +240,7 @@
     if (!state.start) return;
     const point = [state.start.lat, state.start.lng];
     startMarker = L.marker(point, {icon: icon('S', 'start-pin'), title: 'Starting location', alt: 'Starting location', keyboard: true}).addTo(map).bindPopup(node('strong', state.start.name));
+    if ($('planning-mode').value === 'time' && activity === 'explore') return;
     radiusLayer = L.circle(point, {radius: Number($('radius').value), color: '#58774b', weight: 1.5, dashArray: '5 6', fillOpacity: .045}).addTo(map);
   }
   function clearSpatial() {
@@ -282,6 +305,10 @@
     }
     state.geometryKey = geometryKey;
     state.adventure = adventure;
+    if (changed) isochroneVisible = true;
+    $('planning-mode').value = adventure.planning_mode || 'distance';
+    if (adventure.planning?.time_budget_s) $('time-budget').value = adventure.planning.time_budget_s / 60;
+    syncPlanningMode();
     clearRewardFeedback();
     if (rewards) $('quest-xp').textContent = `${rewards.total_xp} total XP · ${rewards.unique_gps_locations} unique GPS discoveries`;
     live?.render(adventure, changed);
@@ -303,9 +330,15 @@
     straightLayer = L.geoJSON(adventure.path, {style: {color: '#204a3b', weight: 3, dashArray: '7 7', opacity: .8}}).addTo(adventureLayer);
     // Use the actual server buffer, rather than treating a browser circle as a spatial query.
     if (radiusLayer) map.removeLayer(radiusLayer);
-    radiusLayer = L.geoJSON(adventure.search_area, {style: {color: '#58774b', weight: 1.5, dashArray: '5 6', fillOpacity: .045}}).addTo(map);
+    radiusLayer = adventure.search_area ? L.geoJSON(adventure.search_area, {style: {color: '#58774b', weight: 1.5, dashArray: '5 6', fillOpacity: .045}}).addTo(map) : null;
     $('adventure-heading').textContent = adventure.title;
     $('sequence-notice').textContent = adventure.sequence_notice;
+    const timing = adventure.planning;
+    $('time-breakdown').hidden = timing?.mode !== 'time';
+    if (timing?.mode === 'time') {
+      $('time-breakdown').textContent = `${timing.time_budget_s / 60}-minute budget · ${(timing.walking_s / 60).toFixed(1)} walking + ${(timing.visiting_s / 60).toFixed(1)} visiting + ${(timing.buffer_s / 60).toFixed(1)} buffer = ${(timing.total_s / 60).toFixed(1)} min estimated total.`;
+    }
+    if (timing?.stale) $('time-breakdown').textContent = 'Saved time estimate is no longer valid because an attraction moved. Regenerate to validate a new route.';
     $('distance-summary').textContent = `${metres(adventure.total_distance_m)} of straight-line connections`;
     $('adventure-warnings').textContent = adventure.warnings.join(' ');
     $('adventure-warnings').hidden = !adventure.warnings.length;
@@ -375,6 +408,7 @@
       detail.append(node('summary', 'About this stop'), node('p', properties.description || 'No description supplied by the source dataset.'));
       if (properties.artist) detail.append(node('p', `Artist: ${properties.artist}`));
       if (properties.category === 'park') detail.append(node('p', 'Representative point within the park; not a verified entrance.'));
+      if (adventure.planning?.mode === 'time') detail.append(node('p', `${adventure.planning.visit_seconds[String(feature.id)] / 60} min estimated short visit`));
       detail.append(node('p', `${metres(stop.distance_from_start_m)} from start · straight line`), sourceDetails(feature));
       const controls = node('div', undefined, 'stop-controls');
       const label = node('label', undefined, 'visit-toggle');
@@ -434,7 +468,8 @@
     // Cache both in-flight and completed results; progress updates never refetch.
     // Failures are cached too, avoiding repeated calls on every saved-card click.
     if (!walkingCache.has(key)) {
-      const promise = api(`/api/adventures/${id}/walking-route/`, 'POST', {})
+      const savedRoute = state.adventure?.planning?.route;
+      const promise = (savedRoute ? Promise.resolve(savedRoute) : api(`/api/adventures/${id}/walking-route/`, 'POST', {}))
         .catch(error => ({status: 'unavailable', detail: `${error.message} Showing the straight-line exploration sequence.`}));
       walkingCache.set(key, {id, promise});
     }
@@ -471,7 +506,7 @@
       : `${metres(state.adventure.total_distance_m)} of straight-line connections`;
     $('route-type').textContent = visible ? 'Walking estimate' : state.walkingLoading ? 'Calculating walking route' : 'Straight-line sequence';
     $('map-route-metrics').textContent = $('distance-summary').textContent;
-    $('map-route-status').textContent = state.walkingLoading || state.walkingDetail ? $('walking-status').textContent : visible ? 'Times exclude visits; access and entrances are not verified.' : 'Straight-line sequence, not walking directions.';
+    $('map-route-status').textContent = state.walkingLoading || state.walkingDetail ? $('walking-status').textContent : visible ? (state.adventure?.planning?.mode === 'time' ? 'Short-visit assumptions; actual time and access may vary.' : 'Times exclude visits; access and entrances are not verified.') : 'Straight-line sequence, not walking directions.';
     $('map-route-warning').textContent = route ? route.warnings.join(' ') : '';
     if (!visible) return;
     const points = route.route.coordinates, indices = route.way_points;
@@ -516,7 +551,7 @@
     if (!data.count) list.append(node('p', 'Your next discovery starts above. Generate an adventure to save it here.', 'hint'));
     for (const adventure of data.results) {
       const card = node('article', undefined, 'saved-card');
-      card.append(node('h3', adventure.title), node('p', `${adventure.progress.visited}/${adventure.progress.total} visited · ${metres(adventure.radius_m)} radius`), button('Open adventure', () => run('Opening saved adventure…', async () => {
+      card.append(node('h3', adventure.title), node('p', `${adventure.progress.visited}/${adventure.progress.total} visited · ${adventure.planning?.mode === 'time' ? `${adventure.planning.time_budget_s / 60} min budget` : `${metres(adventure.radius_m)} radius`}`), button('Open adventure', () => run('Opening saved adventure…', async () => {
         const saved = await api(`/api/adventures/${adventure.id}/`);
         renderAdventure(saved, true, true, true); tell('Saved adventure opened.');
       }), 'btn btn-outline-dark'));
@@ -704,6 +739,8 @@
     $('clear-start').addEventListener('click', () => {
       state.start = null; $('start-label').textContent = 'No location selected'; $('clear-start').hidden = true; drawStart(); clearSpatial(); updateStartControls(); tell('Choose a new starting point. Saved adventures are unchanged.');
     });
+    $('planning-mode').addEventListener('change', syncPlanningMode);
+    $('isochrone-toggle').addEventListener('click', () => { isochroneVisible = !isochroneVisible; syncIsochrone(); });
     $('radius').addEventListener('change', () => { drawStart(); clearSpatial(); tell('Radius updated for your next search or generation.'); });
     $('fit-map').addEventListener('click', fitResults);
     $('clear-spatial').addEventListener('click', clearSpatial);
