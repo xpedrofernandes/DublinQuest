@@ -4,6 +4,18 @@ These helpers do not change DOM visibility, API responses or application state
 outside the same buttons available to a visitor.
 """
 
+import re
+
+
+def text_contrast(colors):
+    """Calculate contrast from the opaque foreground/background computed by Chrome."""
+    def luminance(rgb):
+        channels = [int(c) / 255 for c in re.findall(r'\d+', rgb)[:3]]
+        linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels]
+        return sum(c * w for c, w in zip(linear, [.2126, .7152, .0722]))
+    dark, light = sorted(map(luminance, colors))
+    return (light + .05) / (dark + .05)
+
 
 def itinerary(page):
     if page.locator('#itinerary-view').is_visible():

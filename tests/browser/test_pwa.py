@@ -197,6 +197,13 @@ def main():
             await_update = """async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); }"""
             page.evaluate(await_update)
             page.wait_for_selector("#pwa-update-notice:not([hidden])")
+            second = context.new_page()
+            second.goto(base)
+            second.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
+            second.wait_for_selector("#pwa-update-notice:not([hidden])")
+            second.get_by_role('button', name='Trinity College Dublin', exact=True).click()
+            planning(second, 3)
+            second.locator('#adventure-title').fill('Keep these unsaved choices')
             # The old worker remains in charge until explicit acceptance.
             assert page.evaluate("async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)")
             assert all(name in page.evaluate("caches.keys()") for name in old_caches)
@@ -220,12 +227,17 @@ def main():
                 page.locator("#pwa-update").click()
             idle()
             page.wait_for_function("navigator.serviceWorker.controller !== null")
+            second.wait_for_function("document.querySelector('#pwa-update-notice').hidden")
+            assert second.locator('#pwa-update').is_enabled()
+            assert second.locator('#adventure-title').input_value() == 'Keep these unsaved choices'
+            assert not second.evaluate("async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)")
+            second.close()
             page.wait_for_function("async () => (await caches.keys()).length === 2")
             assert set(page.evaluate("caches.keys()")) == {"dublinquest-public-browser-update-test", "unrelated-test-cache"}
             page.locator('[data-activity="saved"]').click()
             page.locator("#saved-list article").filter(has_text=quest["title"]).get_by_role("button", name="Open adventure").click(); idle()
             assert "1 of 5" in page.locator("#progress-label").inner_text()
-            print("PASS: waiting worker, declined/accepted update, obsolete-cache cleanup and saved quest after reload", flush=True)
+            print("PASS: waiting worker, declined/accepted update, two-tab notice cleanup without losing choices, obsolete-cache cleanup and saved quest after reload", flush=True)
 
             for width, height in ((1440,1050),(820,1180),(390,844),(320,740),(844,390)):
                 page.set_viewport_size({"width":width,"height":height})

@@ -286,7 +286,8 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
 .saved-card h3,.achievement-card h3 { font-size:1.1rem; margin-bottom:9px; }
 .saved-card p,.achievement-card p,.spatial-card p { color:var(--muted); font-size:.8rem; }
 .saved-list { padding:0 4px 4px 0; }
-.saved-card .btn { background:var(--yellow); }
+.saved-card .btn { background:var(--yellow); color:var(--ink); }
+.saved-card .btn:is(:hover,:focus,:active) { background:#ffe174; color:var(--ink); border-color:var(--ink); }
 .achievement-list { list-style:none; margin:16px 0; padding:0; }
 .achievement-card { background:var(--paper); border-style:dashed; }
 .achievement-card.unlocked { background:#e3efdf; border-style:solid; box-shadow:3px 3px 0 var(--ink); }

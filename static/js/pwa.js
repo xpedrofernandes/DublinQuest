@@ -41,13 +41,25 @@
   window.addEventListener('offline', showConnection);
   showConnection();
 
+  const defaultUpdateMessage = updateStatus.textContent;
+  function clearUpdate() {
+    waitingWorker = null;
+    updateNotice.hidden = true;
+    updateButton.disabled = false;
+    updateStatus.textContent = defaultUpdateMessage;
+  }
   function offerUpdate(registration) {
-    if (!registration.waiting) return;
-    waitingWorker = registration.waiting;
+    const worker = registration.waiting;
+    if (!worker || worker.state !== 'installed') { clearUpdate(); return; }
+    if (waitingWorker !== worker) {
+      // Another app window may activate or replace this waiting worker.
+      worker.addEventListener('statechange', () => offerUpdate(registration));
+    }
+    waitingWorker = worker;
     updateNotice.hidden = false;
   }
   updateButton.addEventListener('click', () => {
-    if (!waitingWorker) return;
+    if (!waitingWorker || waitingWorker.state !== 'installed') { clearUpdate(); return; }
     if (document.querySelector('main').hasAttribute('aria-busy')) {
       updateStatus.textContent = 'Finish the current action, then choose Update app again.';
       return;
@@ -60,6 +72,7 @@
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloadAccepted) window.location.reload();
+    else clearUpdate(); // Keep this window's unsaved choices; remove the stale notice.
   });
   // Use a stable root URL and bypass the HTTP cache when checking worker updates.
   navigator.serviceWorker.register('/service-worker.js', {scope: '/', updateViaCache: 'none'})

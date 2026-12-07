@@ -4,9 +4,8 @@ The browser supplies mocked coordinates; this does not verify physical GPS accur
 """
 import base64
 import os
-import re
 from playwright.sync_api import sync_playwright
-from ui import planning
+from ui import planning, text_contrast
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8001').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -18,16 +17,6 @@ COUNTS = """(() => {
     navigator.geolocation.getCurrentPosition=(...args)=>{gpsCalls.one++;return one(...args);};
     navigator.geolocation.watchPosition=(...args)=>{gpsCalls.watch++;return watch(...args);};
 })();"""
-
-
-def text_contrast(colors):
-    """Check actual opaque button colours, including the Bootstrap hover state."""
-    def luminance(rgb):
-        channels=[int(c)/255 for c in re.findall(r'\d+',rgb)[:3]]
-        linear=[c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4 for c in channels]
-        return sum(c*w for c,w in zip(linear,[.2126,.7152,.0722]))
-    dark,light=sorted(map(luminance,colors))
-    return (light+.05)/(dark+.05)
 
 
 def main():
@@ -117,6 +106,25 @@ def main():
                 assert page.locator('#fit-map').is_hidden()
                 assert 'Locate me or search' in page.locator('#map-start-help').text_content()
                 assert context.request.get(BASE+f"/api/adventures/{quest['id']}/").status==200
+                page.locator('[data-activity="saved"]').click()
+                saved_button = page.locator('#saved-list article button').first
+                for state in ('normal', 'hover', 'focus', 'active'):
+                    page.mouse.move(0, 0)
+                    saved_button.evaluate('(e) => e.blur()')
+                    if state == 'hover':
+                        saved_button.hover()
+                    elif state == 'focus':
+                        saved_button.focus()
+                    elif state == 'active':
+                        saved_button.hover()
+                        page.mouse.down()
+                    try:
+                        colors = saved_button.evaluate('(e) => {const s=getComputedStyle(e); return [s.color,s.backgroundColor]}')
+                        assert text_contrast(colors) >= 4.5, (state, colors)
+                    finally:
+                        if state == 'active':
+                            page.mouse.move(0, 0)
+                            page.mouse.up()
                 assert not errors,errors
             finally:
                 token=context.request.get(BASE+'/api/session/').json()['csrfToken']
