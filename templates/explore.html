@@ -23,7 +23,7 @@
 <body>
 <a class="skip-link" href="#workspace">Skip to main content</a>
 <header class="site-header">
-  <a class="brand" href="/" aria-label="DublinQuest home"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.2"/><path d="m21 10-3 9-7 3 3-9 7-3Z" fill="currentColor"/><path d="m16 2 0 3m0 22v3M2 16h3m22 0h3" stroke="currentColor" stroke-width="1.2"/></svg></span>Dublin<span>Quest</span></a>
+  <a class="brand" href="/" aria-label="DublinQuest home"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" shape-rendering="crispEdges"><path d="M12 2h8v4h6v6h4v8h-4v6h-6v4h-8v-4H6v-6H2v-8h4V6h6V2Z" fill="#fffef9" stroke="currentColor" stroke-width="2"/><path d="M16 6h4v6h4v4h-8v10h-4v-6H8v-4h8V6Z" fill="currentColor"/><path d="M16 6v10h8v-4h-4V6h-4Z" fill="#e77b3c"/></svg></span>Dublin<span>Quest</span></a>
   <nav id="main-navigation" aria-label="Main navigation"><a href="#builder" data-activity="explore" aria-current="page">Explore</a><a href="#saved-section" data-activity="saved">My Quests</a><a href="#rewards-panel" data-activity="discoveries">Discoveries <span id="nav-xp" class="nav-xp">0 XP</span></a><a href="#spatial-tools" data-activity="spatial">Spatial Tools</a></nav><div class="header-utilities"><button id="about-open" type="button" class="text-button">About</button><button id="pwa-install" type="button" class="text-button" aria-controls="pwa-install-help" aria-expanded="false">Install app</button></div>
 </header>
 <section class="pwa-tools" aria-label="App installation and connection">
@@ -51,9 +51,9 @@
         <div id="park-results" class="search-results"></div>
       </section>
     <aside class="builder-panel panel" id="builder" tabindex="-1" aria-labelledby="builder-title"><div class="builder-scroll panel-scroll">
-      <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Find your Dublin.</h2><p class="builder-intro">Art around the corner. Stories along the river. A quest shaped by you.</p><ol id="planning-steps" class="planning-steps" aria-label="Quest planning progress"><li aria-current="step">1 · Start</li><li>2 · Discoveries</li><li>3 · Build</li></ol>
+      <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Dublin.<span class="outlined-word">Your way.</span></h2><p class="builder-intro">A city full of stories. Make the next one yours.</p><ol id="planning-steps" class="planning-steps" aria-label="Quest planning progress"><li aria-current="step">1 · Start</li><li>2 · Discoveries</li><li>3 · Build</li></ol>
       <section id="planning-step-1" aria-labelledby="start-step-heading">
-      <h3 id="start-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">01</span> Choose your start</h3>
+      <h3 id="start-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">01</span> Where to?</h3><p class="step-description">Choose your start. Search, pick a shortcut or tap the map.</p>
       <form id="place-search-form" role="search">
         <label for="place-search" class="form-label">Find a starting place</label>
         <div class="input-group"><input id="place-search" class="form-control" type="search" maxlength="100" placeholder="Type a place name…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-describedby="search-help search-status" required><button class="btn btn-outline-dark" type="submit">Search</button></div>
@@ -66,7 +66,7 @@
       </section>
       <form id="adventure-form">
         <section id="planning-step-2" aria-labelledby="discoveries-step-heading" hidden>
-        <h3 id="discoveries-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">02</span> Pick your discoveries</h3>
+        <h3 id="discoveries-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">02</span> What’s your vibe?</h3><p class="step-description">Pick your discoveries and how far or how long to explore.</p>
         <fieldset class="mb-3"><legend class="form-label">What catches your eye?</legend>
           <div class="category-options">
             <label class="category-option street_art"><input type="checkbox" name="category" value="street_art" checked> Street art</label>
@@ -80,7 +80,7 @@
         <div class="row g-3 mb-3"><div id="radius-option" class="col-6"><label for="radius" class="form-label">Search radius</label><select id="radius" class="form-select"><option value="500">500 m</option><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></div><div class="col-6"><label for="stop-count" class="form-label">Number of stops</label><input id="stop-count" class="form-control" type="number" min="1" max="10" value="5" required></div></div>
         </section>
         <section id="planning-step-3" aria-labelledby="build-step-heading" hidden>
-        <h3 id="build-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">03</span> Build your quest</h3>
+        <h3 id="build-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">03</span> Ready to explore?</h3><p class="step-description">Your city, your choices. Review them, then build your quest.</p>
         <dl id="planning-summary" class="planning-summary" aria-label="Your quest choices"></dl>
         <div class="mb-3"><label for="adventure-title" class="form-label">Quest name <span class="optional">(optional)</span></label><input id="adventure-title" class="form-control" maxlength="120" placeholder="My Dublin discovery"></div>
 

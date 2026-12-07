@@ -25,6 +25,7 @@ def main():
                 page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             def check_step(number):
                 assert page.locator('#planning-steps [aria-current=step]').inner_text().startswith(str(number))
+                assert page.locator('#planning-steps .completed').count() == number - 1
                 for i in range(1, 4):
                     assert page.locator(f'#planning-step-{i}').is_visible() == (number == i)
                 for selector in ('#planning-next' if number < 3 else '#generate',):
@@ -38,6 +39,7 @@ def main():
                 page.goto(BASE); idle(); check_step(1)
                 assert page.locator('#planning-next').is_disabled()
                 assert page.locator('#generate').is_hidden()
+                page.screenshot(path=f'/tmp/dq-retro-start-{width}.png')
                 page.get_by_role('button', name='Trinity College Dublin', exact=True).click()
                 page.locator('#planning-next').focus(); page.keyboard.press('Enter')
                 check_step(2)
@@ -50,8 +52,12 @@ def main():
                 page.locator('#planning-next').click(); check_step(2)
                 assert not posts
                 page.locator('#stop-count').fill('3')
-                page.locator('#planning-mode').select_option('time')
+                assert page.locator('#planning-mode').evaluate('(e)=>getComputedStyle(e).backgroundImage') != 'none'
+                page.locator('#planning-mode').focus()
+                page.keyboard.press('t'); page.keyboard.press('Tab')
+                assert page.locator('#planning-mode').input_value() == 'time'
                 page.locator('#time-budget').select_option('30')
+                page.screenshot(path=f'/tmp/dq-retro-discoveries-{width}.png')
                 planning(page, 3); check_step(3)
                 assert 'Trinity College Dublin' in page.locator('#planning-summary').inner_text()
                 assert 'Heritage' in page.locator('#planning-summary').inner_text()
@@ -79,7 +85,7 @@ def main():
                 page.locator('#stop-count').fill('3')
                 page.locator('#planning-mode').select_option('distance')
                 planning(page, 3); check_step(3)
-                page.screenshot(path=f'/tmp/dq-planner-{width}.png')
+                page.screenshot(path=f'/tmp/dq-retro-review-{width}.png')
                 with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
                     page.locator('#generate').click(); idle()
                 quest = response.value.json(); assert response.value.status == 201, quest

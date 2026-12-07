@@ -231,6 +231,7 @@
     for (let number = 1; number <= 3; number++) {
       $(`planning-step-${number}`).hidden = number !== step;
       const item = $('planning-steps').children[number - 1];
+      item.classList.toggle('completed', number < step);
       if (number === step) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     }
