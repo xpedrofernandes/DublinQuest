@@ -35,6 +35,9 @@ def main():
             assert quest['planning']['total_s']<=2700
             assert page.locator('#time-breakdown').is_visible()
             assert '45-minute budget' in page.locator('#time-breakdown').inner_text()
+            assert 'min unused' in page.locator('#time-breakdown').inner_text()
+            assert quest['planning']['unused_s']==2700-quest['planning']['total_s']
+            assert quest['planning']['routing_attempts']<=3
             assert '600' not in page.locator('#time-breakdown').inner_text()
             route_info(page)
             assert page.locator('#isochrone-toggle').is_visible()

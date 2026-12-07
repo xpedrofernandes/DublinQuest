@@ -27,6 +27,8 @@ class TimePlanningTests(APITestCase):
             'planning_mode':'time', 'time_budget_minutes':45, 'stop_count':4}
         self.calls = []
         self.duration = 600
+        self.durations = []
+        self.duration_by_count = {}
         self.bad_summary = None
         self.over_first = False
         self.bad_area = False
@@ -49,7 +51,11 @@ class TimePlanningTests(APITestCase):
             data = {'type':'FeatureCollection','features':[{'geometry':geometry}]}
         else:
             coords = payload['coordinates']
-            duration = 99999 if self.over_first and len(coords)>2 else self.duration
+            duration = self.durations.pop(0) if self.durations else self.duration_by_count.get(len(coords)-1, self.duration)
+            if isinstance(duration, Exception):
+                raise duration
+            if self.over_first and len(coords)>2:
+                duration = 99999
             data = {'type':'FeatureCollection','features':[{'geometry':{'type':'LineString','coordinates':coords},
                 'properties':{'summary':{'distance':800,'duration':self.bad_summary if self.bad_summary is not None else duration},
                     'way_points':list(range(len(coords)))}}]}
@@ -194,3 +200,52 @@ class TimePlanningTests(APITestCase):
         route=self.client.post(url+'walking-route/',{},format='json',HTTP_X_CSRFTOKEN=self.token)
         self.assertEqual(route.data['status'],'unavailable')
         self.assertEqual(len(self.calls),before)
+
+    def test_intermediate_count_is_validated_instead_of_accepting_short_core(self):
+        self.duration_by_count={5:800,4:550,3:400,2:300,1:200}
+        response=self.post({'time_budget_minutes':30,'stop_count':5})
+        self.assertEqual(response.status_code,201,response.data)
+        plan=response.data['planning']
+        self.assertEqual(plan['selected_stops'],4)
+        self.assertLessEqual(plan['total_s'],1800)
+        self.assertEqual(plan['unused_s'],1800-plan['total_s'])
+        self.assertLessEqual(plan['routing_attempts'],3)
+        counts=[len(payload['coordinates'])-1 for url,payload in self.calls if 'directions' in url]
+        self.assertIn(4,counts)
+
+    def test_nearby_alternative_retains_count_and_diversity_and_improves_utilisation(self):
+        self.durations=[600,1000]
+        result=self.post()
+        self.assertEqual(result.status_code,201,result.data)
+        plan=result.data['planning']
+        self.assertGreater(plan['total_s'],1800)
+        self.assertLessEqual(plan['total_s'],2700)
+        self.assertEqual(plan['selected_stops'],4)
+        self.assertEqual(plan['routing_attempts'],2)
+        self.assertEqual({s['place']['properties']['category'] for s in result.data['stops']},set(self.payload['categories']))
+        self.assertEqual(plan['visiting_s'],sum(plan['visit_seconds'].values()))
+
+    def test_no_better_combination_returns_original_with_unused_time(self):
+        Place.objects.exclude(pk__in=[p.pk for p in self.places[:4]]).update(active=False)
+        result=self.post()
+        self.assertEqual(result.status_code,201,result.data)
+        self.assertEqual(result.data['planning']['total_s'],1800)
+        self.assertEqual(result.data['planning']['unused_s'],900)
+        self.assertEqual(result.data['planning']['routing_attempts'],1)
+
+    def test_optional_improvement_failure_keeps_validated_route(self):
+        self.durations=[600,TimeoutError()]
+        result=self.post()
+        self.assertEqual(result.status_code,201,result.data)
+        self.assertEqual(result.data['planning']['total_s'],1800)
+        self.assertTrue(result.data['planning']['improvement_limited'])
+        self.assertEqual(result.data['planning']['routing_attempts'],2)
+        self.assertEqual(result.data['planning']['route']['duration_s'],600)
+
+    def test_alternative_does_not_replace_preferred_count_with_longer_smaller_tour(self):
+        self.durations=[600,99999,99999]
+        result=self.post()
+        self.assertEqual(result.status_code,201,result.data)
+        self.assertEqual(result.data['planning']['selected_stops'],4)
+        self.assertEqual(result.data['planning']['total_s'],1800)
+        self.assertLessEqual(len(self.calls),4)

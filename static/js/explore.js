@@ -336,7 +336,7 @@
     const timing = adventure.planning;
     $('time-breakdown').hidden = timing?.mode !== 'time';
     if (timing?.mode === 'time') {
-      $('time-breakdown').textContent = `${timing.time_budget_s / 60}-minute budget · ${(timing.walking_s / 60).toFixed(1)} walking + ${(timing.visiting_s / 60).toFixed(1)} visiting + ${(timing.buffer_s / 60).toFixed(1)} buffer = ${(timing.total_s / 60).toFixed(1)} min estimated total.`;
+      $('time-breakdown').textContent = `${timing.time_budget_s / 60}-minute budget · ${(timing.walking_s / 60).toFixed(1)} walking + ${(timing.visiting_s / 60).toFixed(1)} visiting + ${(timing.buffer_s / 60).toFixed(1)} buffer = ${(timing.total_s / 60).toFixed(1)} min estimated total · ${(timing.unused_s / 60).toFixed(1)} min unused (${timing.utilisation_percent}% used).`;
     }
     if (timing?.stale) $('time-breakdown').textContent = 'Saved time estimate is no longer valid because an attraction moved. Regenerate to validate a new route.';
     $('distance-summary').textContent = `${metres(adventure.total_distance_m)} of straight-line connections`;

@@ -792,3 +792,63 @@ Django checks, migration consistency, API schema validation, dependency and Comp
 checks passed; HTTPS configuration checks passed with two existing explicit
 silences. One Chrome startup stalled and was stopped before the successful serial
 runs. Physical-device GPS/installation and a Render release remain manual checks.
+
+### Time-budget quality comparison
+
+Check that the time breakdown includes unused minutes, including when reopening
+an older saved time quest. Only new generation/explicit regeneration uses the
+improved search; existing stops and progress must remain unchanged.
+
+The read-only comparison script below uses the imported attractions, but **all
+provider results are mocked**. It compares the original e52a00b count/acceptance
+loop with the improved search at both St Stephen's Green and Trinity College:
+
+```bash
+docker compose run --rm -T -e DATABASE_NAME=dq_time_workspace web python manage.py shell -c 'exec(open("tests/browser/evaluate_time_quality.py").read())'
+```
+
+Use the isolated populated test database described above. The mock uses a circular
+isochrone and synthetic walking distance/time solely inside test tooling; these
+are never production fallbacks. Request counts include one isochrone. Millisecond
+measurements cover local computation/database work, not real provider latency.
+
+Measured comparison (7 December 2026; mocked provider, real imported data):
+
+| Start / budget | Previous minutes / stops / used | Improved minutes / stops / used | Requests before → after |
+|---|---|---|---|
+| St Stephen's / 15 | 13.0 / 1 / 86.5% | 13.0 / 1 / 86.5% | 3 → 4 |
+| St Stephen's / 30 | 22.9 / 2 / 76.3% | 22.9 / 2 / 76.3% | 2 → 4 |
+| St Stephen's / 45 | 22.9 / 2 / 50.8% | 44.6 / 4 / 99.1% | 3 → 4 |
+| St Stephen's / 60 | 57.6 / 5 / 96.0% | 57.6 / 5 / 96.0% | 2 → 2 |
+| Trinity / 15 | 8.0 / 1 / 53.3% | 8.0 / 1 / 53.3% | 3 → 4 |
+| Trinity / 30 | 24.9 / 2 / 83.1% | 24.9 / 2 / 83.1% | 3 → 4 |
+| Trinity / 45 | 24.9 / 2 / 55.4% | 39.8 / 4 / 88.4% | 3 → 4 |
+| Trinity / 60 | 47.6 / 5 / 79.4% | 52.1 / 5 / 86.9% | 2 → 4 |
+
+No improvement was measured in five of these eight cases. On this run, new local
+computation/database times were 96–196 ms versus 66–224 ms previously; individual
+changes ranged from −64 to +118 ms. These are single-run, mocked-network timings,
+not a robust performance benchmark. Real latency also includes any extra provider
+calls; the worst-case limit remains one isochrone plus three Directions calls.
+
+A separate **live** read-only check reproduced the reported St Stephen's Green
+quest (heritage + street art, five requested stops, 45 minutes). Its saved baseline
+was 1,254.7 seconds / two stops (20.9 minutes, 46.5%). Reusing its saved isochrone,
+the new algorithm validated four stops at 2,567 seconds (42.8 minutes, 95.1%):
+827 seconds walking + 1,620 seconds visits + 120 seconds buffer, leaving 133 seconds.
+The stops were Newman House, Newman University Church, Stephens Green- Then and
+Now', and Mansion House. Three live Directions calls (five stops, four stops,
+then a five-stop alternative) took 0.778 seconds overall. The old execution path
+used two Directions calls; its original latency was not recorded, so no measured
+live latency difference is claimed. No new isochrone was requested, and no existing
+quest or progress was updated. These live measurements differ from the mock table.
+
+Quality-change verification: all 111 Django/PostGIS tests and all seven Chrome
+browser suites passed against the isolated database/provider fixture app. This
+includes intermediate counts, nearby alternatives, unchanged/bounded cases,
+optional-provider-failure recovery, deterministic selection, unused-time display,
+distance planning, GPS/rewards, saved restoration, PWA and viewport regressions.
+The current desktop/mobile captures were inspected. No model/migration/dependency
+changes were needed. The original database and four dataset snapshots were
+preserved. These local checks do not certify a new Render release or physical
+outdoor completion times.

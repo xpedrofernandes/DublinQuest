@@ -147,14 +147,20 @@ class AdventureSerializer(serializers.ModelSerializer):
             abs(stop.place.point.x - xy[0]) > .001 or abs(stop.place.point.y - xy[1]) > .001
             for stop, xy in zip(stops, coordinates[1:]))
         # Staff edits must not turn a saved estimate into a claim about a new location.
-        return {**obj.planning, 'stale': stale, 'route': None if stale else obj.planning.get('route')}
+        return {**obj.planning,
+            'unused_s': max(0, obj.planning['time_budget_s'] - obj.planning['total_s']),
+            'utilisation_percent': round(100 * obj.planning['total_s'] / obj.planning['time_budget_s'], 1),
+            'stale': stale, 'route': None if stale else obj.planning.get('route')}
 
     def get_planning_mode(self, obj) -> str:
         return obj.planning.get("mode", "distance")
 
     def get_warnings(self, obj) -> list[str]:
         count = len(obj.stops.all())
-        return [f"Only {count} locations were selected within the planning constraints; {obj.requested_stops} were requested."] if count < obj.requested_stops else []
+        warnings = [f"Only {count} locations were selected within the planning constraints; {obj.requested_stops} were requested."] if count < obj.requested_stops else []
+        if obj.planning.get('improvement_limited'):
+            warnings.append('An optional improvement could not be checked; the saved itinerary was fully validated.')
+        return warnings
 
     def get_total_distance_m(self, obj) -> float:
         # These are saved straight-line leg distances, not provider walking distance.

@@ -402,7 +402,8 @@ preferred stop count. A valid ORS key is required. The budget includes the whole
 one-way walking route, estimated visits and a two-minute buffer. Balanced short
 visits assume 3 minutes for street art, 4 for public art, 8 for heritage and 15 for
 parks. These are planning assumptions, not measured behaviour or a completion-time
-guarantee. Fewer stops may be selected to fit.
+guarantee. A bounded search tests intermediate counts and nearby alternatives;
+fewer stops may be selected to fit. The breakdown shows unused minutes.
 
 A subdued green isochrone shows walking reachability for candidate discovery;
 **Hide reachable area** toggles it. It does not prove that a multi-stop tour fits.

@@ -248,9 +248,30 @@ These are short-visit assumptions, not scientific visitor measurements.
 The complete ordered path is submitted to the existing validated foot-walking
 Directions helper. Acceptance requires **Directions duration + all visit estimates
 + buffer <= requested budget**. Only this final accepted route's figures are saved.
-Requested stops are tried first, then half the actual selected count, then one
-(at most three iterations/Directions calls). Invalid/unreachable/provider-error
-routes fail explicitly; over-budget or excessive visit-time selections are reduced.
+Local baseline selections are built for up to ten stop counts. Visit-only totals
+that already exceed the budget are skipped. The largest viable count is routed
+first. If over budget, its measured walking duration scaled by projected path
+length screens intermediate counts; this is only a selection heuristic, never a
+walking-time validation. Once a feasible route exists, remaining requests probe
+higher intermediate counts rather than accepting a short core immediately.
+
+If no untested higher baseline remains, up to two nearby alternatives per count
+are considered by excluding the first or last selected attraction and reusing the
+nearest/category-balanced selector. They must retain count and category coverage.
+Their projected length is capped at baseline × 1.35 + 100 m; a validated same-count
+alternative must also respect this cap on walking distance relative to the best
+route. This limits purposeless detours. There are no permutations, arbitrary far
+attractions, changed visit assumptions or additional routing services.
+
+At most three Directions calls are made. The best feasible evaluated result is
+ranked by stop count, category coverage, then total time used (walking distance
+breaks ties). Search can stop once the requested count uses at least 80% of the
+budget; this is a soft stopping rule, not an acceptance requirement. An optional
+provider failure preserves an already validated best route and sets
+`improvement_limited`; a failure before any valid route still fails explicitly.
+Metadata reports unused seconds, utilisation and routing attempts. Existing saved
+quests are not recalculated; unused time is derived when serializing them.
+
 This may miss feasible alternatives or a larger feasible stop count: it is bounded,
 explainable planning, not optimal selection, pedestrian-distance optimisation or a
 guarantee of actual completion time. No assumed-speed straight-line duration is

@@ -383,3 +383,16 @@ CSRF and source-coordinate consistency checks. Progress/GPS/XP APIs are unchange
 
 If staff move an attraction after generation, `planning.stale=true` and
 `planning.route=null`: regenerate before relying on the saved time estimate.
+
+### Time-planning quality
+
+Time metadata additionally returns `unused_s`, `utilisation_percent`,
+`routing_attempts` (at most three Directions calls) and `improvement_limited`.
+The last flag means an optional improvement failed after a route had already
+been validated; that route remains usable. A warning explains this case.
+Older saved time quests get derived unused/utilisation values in their responses
+without database updates; historical request counts are not invented.
+The search prefers stop count and category coverage before fuller time usage.
+It may test intermediate counts and nearby alternatives, and does not guarantee
+80% utilisation or an optimal itinerary. Every returned duration still comes from
+its own complete Directions route plus unchanged visits and buffer.
