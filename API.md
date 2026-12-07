@@ -122,6 +122,7 @@ No account or staff login is required. `GET /api/session/` establishes a databas
 | Method/path (under `/api/`) | Body and result |
 |---|---|
 | GET `session/` | Initialize/reuse guest session; returns `{"csrfToken":"..."}` |
+| GET `rewards/` | Current guest's XP, unique GPS-discovery counts and four achievement progress/unlock records; private/no-store |
 | POST `adventures/` | Generate and save; required lat/lng/categories; optional title, radius_m (2000), stop_count (5); returns 201 |
 | GET `adventures/` | Current guest's saved adventures; count/next/previous/results pagination, default 10 / maximum 50; optional search/page/page_size |
 | GET `adventures/{id}/` | One owned adventure and ordered stops, 200; missing or another guest's ID is 404 |
@@ -157,8 +158,35 @@ Success is 200 with `{"adventure":<updated adventure>,"check_in":{"recorded":tru
 "distance_m":<metres>,"accuracy_m":<metres>,"radius_m":50,"detail":"..."}}`.
 Repeat visits return 200 with `recorded:false`, preserving the existing timestamp,
 including a prior manual visit. Unvisiting still uses the existing PATCH endpoint.
-Only `visited_at` is persisted: neither the GPS fix nor a visit-method history is
-stored. The UI distinguishes the immediate GPS-assisted confirmation only.
+Stops now also expose `gps_checked_in` and nullable `gps_checked_in_at`. These
+describe the current visit; manual undo clears the timestamp and regeneration
+replaces stops. GPS coordinates are not persisted. Pre-existing visits have no
+backfilled GPS evidence. A valid GPS request can confirm an earlier manual visit
+without replacing its original `visited_at` timestamp.
+
+The response also includes `rewards`: `total_xp`, `unique_gps_locations`,
+`public_art_locations`, `achievements`, `xp_awarded` and `new_achievements` (codes).
+Each achievement has code/title/description, progress/target, xp_reward, unlocked
+and nullable unlocked_at. `GET /api/rewards/` returns the same summary without the
+two per-request award fields; a guest without rewards sees zero totals and locked
+achievements. It accepts no reward writes or owner ID. CSRF/ownership checks run
+before any check-in reward; client-supplied XP/achievement fields are rejected.
+
+A first GPS discovery earns 10 XP once per guest/Place ID. First Steps unlocks at
+one, Dublin Explorer at 10 unique discoveries, and Art Hunter at five `public_art`
+discoveries (category at award time, excluding street art). Quest Complete unlocks
+when every current stop is GPS-confirmed and visited, including a valid one-stop
+quest. Its 25 XP bonus is once per guest, not per quest. Other achievements have
+no additional XP bonus. Manual completion earns neither XP nor these achievements.
+An already-visited stop can therefore have `check_in.recorded:false` while a first
+valid GPS confirmation earns XP; the fields describe different events.
+
+Permanent rewards survive manual undo, regeneration and quest deletion. Repeated
+attractions in other quests earn no extra XP. Guest row locking and unique
+guest/Place and guest/code constraints prevent concurrent duplicate awards. Source
+places referenced by rewards cannot be deleted; staff deletion returns 409. Reward
+data is never added to service-worker caches. Coordinates remain spoofable and
+the normal guest-cookie lifetime/access limitations still apply.
 
 An outside/uncertain fix returns 400 with `code:"outside_check_in_radius"`, `detail`,
 `distance_m`, `accuracy_m` and `radius_m`. Poor accuracy returns a field validation

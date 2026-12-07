@@ -34,6 +34,13 @@
 <main class="container-fluid page-shell">
   <section class="intro" aria-labelledby="page-title"><div><p class="eyebrow">DUBLIN / A CITY WORTH DISCOVERING</p><h1 id="page-title">Dublin is your next adventure.</h1><p>Follow your curiosity through art, history and green spaces. Build a quest that feels like yours.</p></div><span class="city-tag">MADE FOR EXPLORING <span aria-hidden="true">↗</span></span></section>
   <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Choose a starting point to begin.</div>
+  <details id="rewards-panel" class="panel rewards-panel">
+    <summary>Your discoveries <strong id="total-xp">Loading rewards…</strong></summary>
+    <p id="rewards-status" class="hint" role="status">Rewards are saved for this browser's guest session.</p>
+    <p class="hint">Earn 10 XP per unique GPS-assisted attraction and a one-time 25 XP bonus for your first all-GPS quest. Manual visits still count towards quest progress, but do not earn XP. Rewards are not proof of attendance.</p>
+    <ul id="achievement-list" class="achievement-list" aria-label="Exploration achievements"></ul>
+    <button id="refresh-rewards" type="button" class="text-button">Refresh rewards</button>
+  </details>
   <nav class="quest-nav" aria-label="Exploration shortcuts"><a href="#map-panel">Map</a><a id="journey-link" href="#adventure-section" hidden>Journey</a><a href="#builder" data-edit-quest>Edit quest</a></nav>
   <noscript><p class="alert alert-warning">JavaScript is needed for the map and adventure controls.</p></noscript>
   <div class="explore-layout">
@@ -75,6 +82,7 @@
         <div class="quest-header">
           <div class="quest-heading-row"><div><p class="eyebrow">YOUR DUBLIN QUEST</p><h2 id="adventure-heading" tabindex="-1"></h2></div><span class="quest-seal" aria-hidden="true">↗</span></div>
           <div class="quest-facts"><span id="quest-stop-count"></span><span id="route-type">Straight-line sequence</span><span id="distance-summary"></span></div>
+          <p id="quest-xp" class="quest-xp"></p><p id="reward-feedback" class="reward-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="progress-heading"><label for="adventure-progress">Your journey so far</label><span id="progress-label" role="status" aria-live="polite" aria-atomic="true"></span></div><progress id="adventure-progress" max="100" value="0"></progress>
           <p class="progress-disclaimer">Your checklist, your pace. Visits are marked by you, not verified by GPS.</p>
         </div>

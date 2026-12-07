@@ -345,8 +345,8 @@ Django independently checks the reported position in PostGIS: distance plus GPS
 accuracy must fit within 50 m, with accuracy at most 25 m. Optional environment
 variables `CHECK_IN_RADIUS_M` and `CHECK_IN_MAX_ACCURACY_M` configure these limits.
 Only a successful check saves progress; existing manual visit/undo controls remain
-available without location permission. GPS coordinates are not stored, and the
-database does not retain a separate visit-method history. Reported coordinates can
+available without location permission. GPS coordinates are not stored; the current
+stop records whether a GPS-assisted check-in occurred. Reported coordinates can
 be spoofed, so this is not proof of physical attendance. Park points remain
 representative locations, not verified entrances.
 
@@ -354,6 +354,29 @@ Location needs HTTPS (or desktop localhost), browser permission and device suppo
 GPS, network and accuracy failures leave the manual adventure usable. For a fully
 indoor demonstration using real destination coordinates, see
 [Live Adventure testing](FRONTEND_TESTING.md#live-adventure-mode--indoor-demonstration).
+
+## XP and achievements
+
+Open **Your discoveries** to see XP and progress towards four achievements.
+Earn **10 XP once per unique attraction** through a successful GPS-assisted
+check-in. Manual marks still complete quest progress but earn no XP. The first
+quest with GPS-assisted check-ins at every stop earns a **one-time 25 XP bonus**.
+
+| Achievement | Condition |
+|---|---|
+| First Steps | First unique GPS-assisted location |
+| Dublin Explorer | 10 unique GPS-assisted locations |
+| Art Hunter | 5 unique `public_art` locations; street art is separate |
+| Quest Complete | GPS-assisted check-ins at every stop of one quest |
+
+Rewards are saved for the existing browser guest identity. Repeating check-ins,
+undoing progress, regenerating or deleting quests cannot earn them again. A new
+quest may reuse an attraction, but that attraction earns no additional XP.
+Cards distinguish current GPS-assisted visits from manual/earlier progress.
+Older visits receive no automatic backfill because their method was not recorded.
+Clearing the session loses access to rewards; there is no cross-browser account.
+GPS-assisted rewards validate reported coordinates, not physical attendance.
+See [reward testing](FRONTEND_TESTING.md#xp-and-achievements).
 
 ## Pedestrian routing
 

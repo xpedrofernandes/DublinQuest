@@ -300,6 +300,28 @@ on the approved hosting account. No cloud services were created for these tests.
 
 ## Updates, backups and rollback
 
+### Gamification release — approval required
+
+Review `ca2/gamification` before manually pushing/selecting it for a Render release.
+This feature adds `adventures/0002_guest_rewards`; the existing
+`sh scripts/cloud-release.sh` applies it through `migrate --noinput`. No new service,
+dependency, environment variable or dataset import is needed. Keep the current
+database credentials, stable secret, HTTPS configuration and existing data.
+Take a private database backup/export first. If the deployed service uses a
+different approved release mechanism, run the migration there before serving the
+new code; do not assume the dashboard Shell is available on a free instance.
+
+After the approved release, verify existing quest counts/progress, `/health/`,
+`/api/rewards/` (initial zero rewards for existing guests), and one explicitly
+approved GPS test quest. Older progress receives no inferred reward backfill.
+Check undo/reopen and a repeat check-in: XP must not increase twice. The service
+worker should offer the updated public assets without caching the rewards API.
+Run reward browser suites against disposable test data, not assessment data: reward
+history deliberately survives deleting their quests. New reward tables/nullable
+column are additive; rolling code back does not remove earned history. Prefer a
+forward fix after reward writes. Reversing this migration deletes the ledger and
+GPS-method evidence and requires a separately approved backup/recovery decision.
+
 Before a release, review the diff, run local tests and take a managed database
 backup/export. Confirm the chosen plan's retention and practice restoring to a
 **separate** database. Keep exports private; they include sessions and saved quests.

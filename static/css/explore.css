@@ -1325,6 +1325,19 @@ button:disabled {
 .route-legend-item { display:inline-flex; align-items:center; gap:5px; }
 .route-legend-item i { width:18px; height:5px; border-radius:3px; flex-shrink:0; }
 .popup-visit { margin-top:6px; min-height:44px; }
+.rewards-panel { padding:12px 18px; margin-bottom:16px; }
+.rewards-panel > summary { min-height:44px; align-content:center; cursor:pointer; font-weight:700; }
+.rewards-panel > summary strong { margin-left:12px; color:#a54317; }
+.achievement-list { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; }
+.achievement-card { border:1px solid #d5dfd4; border-radius:12px; padding:14px; background:#faf9f4; }
+.achievement-card.unlocked { border-color:#547d61; background:#edf4e9; }
+.achievement-card h3 { font-size:1rem; }
+.achievement-card p,.achievement-card small { font-size:.85rem; display:block; }
+.achievement-card progress { width:100%; height:9px; accent-color:#245a41; }
+.achievement-card span { font-size:.8rem; font-weight:700; }
+.quest-xp { font-size:.85rem; margin:8px 0; color:#eee9d9; }
+.reward-feedback { font-size:.9rem; margin:0; font-weight:700; color:#ffd3ac; }
+.visit-method { font-size:.8rem; font-weight:700; color:#365b46; }
 .live-adventure { padding:10px 16px; background:#f0f5f0; border-top:1px solid #d6e0d6; flex-shrink:0; }
 .live-adventure h3 { font-size:1rem; margin:0; }
 .live-heading,.live-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; }

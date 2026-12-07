@@ -24,10 +24,12 @@ from .authentication import GuestSessionCSRF
 from .generation import generate_adventure
 from .models import Adventure, AdventureStop
 from .routing import unavailable, walking_route
+from .rewards import award_check_in, reward_summary
 from .serializers import (
     AdventureInputSerializer, AdventureSerializer, RegenerateSerializer, RenameSerializer,
     SavedQuerySerializer, SessionSerializer, StopProgressSerializer, WalkingRouteSerializer,
     CheckInSerializer, CheckInResultSerializer,
+    RewardSummarySerializer,
 )
 
 OWNER_KEY = "adventure_owner"
@@ -61,6 +63,17 @@ class AdventurePagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
     max_page_size = 50
+
+
+@extend_schema(auth=[], responses=RewardSummarySerializer)
+@api_view(["GET"])
+@authentication_classes([GuestSessionCSRF])
+@permission_classes([AllowAny])
+def guest_rewards(request):
+    # Read only this session's rewards; no owner ID or reward values are accepted.
+    response = Response(reward_summary(guest_owner(request)))
+    patch_cache_control(response, private=True, no_store=True)
+    return response
 
 
 @extend_schema(auth=[], parameters=[OpenApiParameter("X-CSRFToken", str, location=OpenApiParameter.HEADER, description="Required for unsafe methods; obtain from GET /api/session/ in this browser session.")])
@@ -186,9 +199,11 @@ class AdventureViewSet(viewsets.ModelViewSet):
         if serializer.validated_data["visited"]:
             if stop.visited_at is None:
                 stop.visited_at = timezone.now()
+                stop.gps_checked_in_at = None
         else:
             stop.visited_at = None
-        stop.save(update_fields=["visited_at"])
+            stop.gps_checked_in_at = None
+        stop.save(update_fields=["visited_at", "gps_checked_in_at"])
         adventure.save(update_fields=["updated_at"])
         return Response(self.read(adventure))
 
@@ -212,12 +227,18 @@ class AdventureViewSet(viewsets.ModelViewSet):
             return Response({"code": "outside_check_in_radius", "detail": "Move closer or wait for a more accurate fix. You can still mark visited manually.",
                 "distance_m": round(distance, 2), "accuracy_m": accuracy, "radius_m": radius}, status=400)
         recorded = stop.visited_at is None
+        gps_recorded = stop.gps_checked_in_at is None
         if recorded:
             stop.visited_at = timezone.now()
-            stop.save(update_fields=["visited_at"])
+        if gps_recorded:
+            stop.gps_checked_in_at = timezone.now()
+        # Also handle an older server clearing visited_at during a rolling release.
+        if recorded or gps_recorded:
+            stop.save(update_fields=["visited_at", "gps_checked_in_at"])
             adventure.save(update_fields=["updated_at"])
+        rewards = award_check_in(adventure, stop)
         # GPS fixes are not persisted. No duplicate visit records or attendance claims.
-        return Response({"adventure": self.read(adventure), "check_in": {
+        return Response({"adventure": self.read(adventure), "rewards": rewards, "check_in": {
             "recorded": recorded, "distance_m": round(distance, 2), "accuracy_m": accuracy,
             "radius_m": radius, "detail": "GPS-assisted visit saved using reported coordinates; not proof of attendance." if recorded else "Already visited; original progress retained."}})
 

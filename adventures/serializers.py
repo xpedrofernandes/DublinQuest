@@ -93,13 +93,17 @@ class AdventureStopSerializer(serializers.ModelSerializer):
     # Embed destination details so the browser can render cards and markers together.
     place = PlaceSerializer(read_only=True)
     visited = serializers.SerializerMethodField()
+    gps_checked_in = serializers.SerializerMethodField()
 
     def get_visited(self, obj) -> bool:
         return obj.visited_at is not None
 
+    def get_gps_checked_in(self, obj) -> bool:
+        return obj.visited_at is not None and obj.gps_checked_in_at is not None
+
     class Meta:
         model = AdventureStop
-        fields = ["id", "position", "place", "distance_from_start_m", "distance_from_previous_m", "visited", "visited_at"]
+        fields = ["id", "position", "place", "distance_from_start_m", "distance_from_previous_m", "visited", "visited_at", "gps_checked_in", "gps_checked_in_at"]
 
 
 class ProgressSerializer(serializers.Serializer):
@@ -153,9 +157,33 @@ class CheckInMetadataSerializer(serializers.Serializer):
     detail = serializers.CharField()
 
 
+class AchievementSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    title = serializers.CharField()
+    description = serializers.CharField()
+    progress = serializers.IntegerField()
+    target = serializers.IntegerField()
+    xp_reward = serializers.IntegerField()
+    unlocked = serializers.BooleanField()
+    unlocked_at = serializers.DateTimeField(allow_null=True)
+
+
+class RewardSummarySerializer(serializers.Serializer):
+    total_xp = serializers.IntegerField()
+    unique_gps_locations = serializers.IntegerField()
+    public_art_locations = serializers.IntegerField()
+    achievements = AchievementSerializer(many=True)
+
+
+class CheckInRewardsSerializer(RewardSummarySerializer):
+    xp_awarded = serializers.IntegerField()
+    new_achievements = serializers.ListField(child=serializers.CharField())
+
+
 class CheckInResultSerializer(serializers.Serializer):
     adventure = AdventureSerializer(read_only=True)
     check_in = CheckInMetadataSerializer(read_only=True)
+    rewards = CheckInRewardsSerializer(read_only=True)
 
 
 class SavedQuerySerializer(serializers.Serializer):

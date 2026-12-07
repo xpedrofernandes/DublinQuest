@@ -95,8 +95,8 @@ class PlaceViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 obj.delete()
         except ProtectedError:
-            # Keep saved quests valid rather than deleting their referenced destination.
-            return Response({"detail": "This place is used by a saved adventure."}, status=409)
+            # Keep quest references and permanent reward identities valid.
+            return Response({"detail": "This place is referenced by a saved adventure or earned GPS reward."}, status=409)
         return Response(status=204)
 
 
@@ -198,7 +198,7 @@ class ParkViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 self.get_object().delete()
         except ProtectedError:
-            return Response({"detail": "This park's representative place is used by a saved adventure."}, status=409)
+            return Response({"detail": "This park's representative place is referenced by a saved adventure or earned GPS reward."}, status=409)
         return Response(status=204)
 
 

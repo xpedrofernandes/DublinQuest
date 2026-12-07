@@ -7,6 +7,7 @@
   const state = {start: null, adventure: null, csrf: null, busy: false, savedNext: null, walking: null, walkingVisible: false, geometryKey: null, walkingLoading: false, walkingDetail: null};
   let map, startMarker, radiusLayer, adventureLayer, spatialLayer, walkingLayer, straightLayer;
   let live;
+  let rewards = null;
   const walkingCache = new Map();
   const stopMarkers = new Map();
   const mobileLayout = window.matchMedia('(max-width: 700px)');
@@ -55,6 +56,33 @@
     $('feedback').textContent = message;
     $('feedback').classList.toggle('error', error);
     if (error) $('feedback').focus();
+  }
+  function showRewards(data) {
+    if (!data) return;
+    rewards = data;
+    $('total-xp').textContent = `${data.total_xp} XP`;
+    $('quest-xp').textContent = `${data.total_xp} total XP · ${data.unique_gps_locations} unique GPS discoveries`;
+    $('rewards-status').textContent = `${data.unique_gps_locations} unique GPS discoveries · ${data.achievements.filter(item => item.unlocked).length} / ${data.achievements.length} achievements unlocked`;
+    const list = $('achievement-list'); list.replaceChildren();
+    for (const item of data.achievements) {
+      const card = node('li', undefined, `achievement-card ${item.unlocked ? 'unlocked' : ''}`);
+      card.dataset.achievement = item.code;
+      card.append(node('h3', `${item.unlocked ? '✓ ' : ''}${item.title}`), node('p', item.description));
+      const progress = node('progress'); progress.max = item.target; progress.value = item.progress;
+      progress.setAttribute('aria-label', `${item.title}: ${item.progress} of ${item.target}`);
+      card.append(progress, node('span', item.unlocked ? 'Unlocked' : `${item.progress} / ${item.target}`));
+      if (item.xp_reward) card.append(node('small', `One-time bonus: ${item.xp_reward} XP`));
+      list.append(card);
+    }
+    if ('xp_awarded' in data) {
+      const unlocked = data.achievements.filter(item => data.new_achievements.includes(item.code)).map(item => item.title);
+      $('reward-feedback').textContent = [data.xp_awarded ? `+${data.xp_awarded} XP earned.` : 'No additional XP: this location was already rewarded.',
+        unlocked.length ? `Achievement unlocked: ${unlocked.join(', ')}.` : ''].filter(Boolean).join(' ');
+    }
+  }
+  async function refreshRewards() {
+    try { showRewards(await api('/api/rewards/')); }
+    catch { $('rewards-status').textContent = 'Rewards could not load. Your quest and manual progress remain available; try Refresh rewards.'; }
   }
   function flattenErrors(value) {
     if (Array.isArray(value)) return value.map(flattenErrors).join(' ');
@@ -193,6 +221,8 @@
     }
     state.geometryKey = geometryKey;
     state.adventure = adventure;
+    $('reward-feedback').textContent = '';
+    if (rewards) $('quest-xp').textContent = `${rewards.total_xp} total XP · ${rewards.unique_gps_locations} unique GPS discoveries`;
     live?.render(adventure, changed);
     adventureLayer.clearLayers();
     stopMarkers.clear();
@@ -246,7 +276,7 @@
       const isNext = nextStop && stop.id === nextStop.id;
       const statusLabel = stop.visited ? 'Visited' : isNext ? 'Next discovery' : 'Upcoming';
       const contentPopup = popup(feature, `${stop.position}. ${properties.name}`);
-      contentPopup.append(node('p', `${statusLabel} · completion is user-reported.`));
+      contentPopup.append(node('p', `${statusLabel} · ${stop.gps_checked_in ? 'GPS-assisted check-in; reported position, not proof of attendance.' : 'completion is user-reported.'}`));
       const visitButton = button(stop.visited ? 'Mark unvisited' : 'Mark visited', () => updateStop(adventure, stop, !stop.visited, null, true), 'btn btn-outline-dark popup-visit');
       contentPopup.append(visitButton);
       const marker = L.marker([stopLat, stopLng], {
@@ -272,6 +302,9 @@
       status.append(statusIcon, node('span', stop.visited ? 'Visited' : isNext ? 'Next stop' : 'Upcoming'));
       cardHeading.append(node('span', labels[properties.category], `category-badge ${properties.category}`), status);
       content.append(cardHeading, node('h3', properties.name), node('p', properties.description || 'No description supplied by the source dataset.'));
+      if (stop.visited) content.append(node('p', stop.gps_checked_in
+        ? 'GPS-assisted check-in · reported position'
+        : 'Manual / earlier progress · marking visited does not earn XP', 'visit-method'));
       if (properties.artist) content.append(node('p', `Artist: ${properties.artist}`));
       if (properties.category === 'park') content.append(node('p', 'Representative point within the park; not a verified entrance.'));
       content.append(node('p', `${metres(stop.distance_from_start_m)} from start · ${metres(stop.distance_from_previous_m)} from previous stop (straight line)`));
@@ -532,7 +565,8 @@
       if (!tileWarning) { tileWarning = true; tell('Some map tiles could not load. Check your internet connection. Place search and adventure controls remain available.', true); }
     });
     adventureLayer = L.featureGroup().addTo(map); spatialLayer = L.featureGroup().addTo(map); walkingLayer = L.featureGroup().addTo(map);
-    live = window.DublinQuestLive.create({map, api, run, renderAdventure, refreshSaved, tell, isBusy: () => state.busy});
+    live = window.DublinQuestLive.create({map, api, run, renderAdventure, refreshSaved, showRewards, tell, isBusy: () => state.busy});
+    $('refresh-rewards').addEventListener('click', () => run('Loading rewards…', refreshRewards));
     L.control.scale({imperial: false}).addTo(map);
     map.on('click', event => {
       if (!state.busy) { if (state.adventure) editQuest(); chooseStart(event.latlng.lat, event.latlng.lng, 'Map selection', false); }
@@ -644,6 +678,7 @@
     });
     run('Preparing your guest session…', async () => {
       state.csrf = (await api('/api/session/')).csrfToken;
+      await refreshRewards();
       await refreshSaved(); tell('Choose a starting point on the map or search for a place.');
     });
   }

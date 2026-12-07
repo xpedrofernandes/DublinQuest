@@ -508,10 +508,11 @@ Focused backend tests run in an isolated test database:
 docker compose run --rm -T web python manage.py test adventures.tests.test_check_in config.tests.CheckInConfigurationTests --keepdb
 ```
 
-Reported GPS fixes are transient; the persisted timestamp is shared with manual
-visits. The immediate confirmation identifies a GPS-assisted request, but reopening
-a quest does not claim which method recorded a visit. No migration or GPS history
-is needed for this feature.
+Reported GPS fixes remain transient. Gamification now adds a nullable current
+GPS-confirmation timestamp beside the progress timestamp, plus permanent discovery
+rewards; reopening shows GPS-assisted confirmation where evidence exists. Older
+visits retain no inferred GPS method. Neither reward rows nor stop timestamps
+store submitted coordinates. See the reward tests below.
 
 Browser references: [MDN watchPosition](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/watchPosition)
 and [Chrome Sensors](https://developer.chrome.com/docs/devtools/sensors/).
@@ -525,3 +526,74 @@ quests. The main suite now waits for smooth scrolling to settle before measuring
 map stability; its visibility assertions and normal-motion preference are retained.
 Physical-device GPS, installed standalone behavior and public cloud ingress remain
 manual checks.
+
+## XP and achievements
+
+Apply the normal migrations before running the new code. This release adds
+`adventures/0002_guest_rewards`, without changing the snapshots or spatial schema.
+
+1. In a fresh test browser session, open **Your discoveries**. Expect 0 XP and
+   four locked cards, with visible progress/targets. A second guest must see its
+   own zero totals rather than another guest's rewards.
+2. Create a five-stop quest and manually mark/undo a stop. Its quest progress
+   changes, but XP remains zero. The card identifies manual/earlier progress.
+3. Use the indoor GPS procedure above at the next stop. A successful first unique
+   discovery earns 10 XP, unlocks First Steps and displays confirmation in the
+   quest header. The card/popup identifies GPS-assisted confirmation, without
+   claiming attendance proof. Repeating the same stop earns no extra XP.
+4. GPS-confirm five unique public artworks: Art Hunter unlocks. `street_art` does
+   not count towards this badge. An all-GPS quest unlocks Quest Complete and adds
+   25 XP once. Five unique GPS stops therefore earn 50 XP, plus that first 25 XP
+   bonus. A valid one-stop quest also qualifies for the one-time bonus.
+5. GPS-confirm ten unique attractions overall: Dublin Explorer unlocks. Threshold
+   badges have no extra XP bonus. Counts use unique Place IDs, with category at
+   first award time. Existing data may contain nearby/distinct source records;
+   this is not a new physical-world entity-deduplication algorithm.
+6. Undo/recheck, repeat locations in a second quest, regenerate and delete quests.
+   Earned totals and unlock timestamps stay unchanged unless a genuinely new
+   attraction earns XP. The first-completion bonus never repeats. Manual completion
+   does not earn the GPS completion badge; undo a manual stop and GPS-confirm it
+   if you want to earn its GPS reward through the interface.
+7. Refresh/reopen and verify totals, cards and achievements persist in the same
+   guest session. Clear/block location permission and verify manual progress still
+   works. On mobile, check the collapsible achievement cards, readable progress
+   and large visit controls. Rewards API errors must not block quest creation;
+   Refresh rewards retries the read. No private reward response enters Cache Storage.
+
+Focused isolated-database backend checks:
+
+```bash
+docker compose run --rm -T web python manage.py test adventures.tests.test_rewards adventures.tests.test_check_in --keepdb
+```
+
+The optional browser test uses the same Playwright setup as above:
+
+```bash
+DQ_TEST_URL=http://localhost:8001 .venv/bin/python tests/browser/test_rewards.py
+```
+
+Use the URL of a **separate populated disposable local test deployment**; port 8001
+is an example, not a second service in the shipped Compose file. In PowerShell,
+set `$env:DQ_TEST_URL` first and use `.venv\Scripts\python.exe`. The test uses
+real imported public-art/heritage coordinates, simulated browser GPS and mocked
+tiles/routing. It checks all four unlocks, manual/no-XP, duplicates across quests,
+undo, regeneration, deletion, persistence, isolation and responsive cards.
+
+Reward rows intentionally outlive quests. This also applies to the existing live
+browser suite, which now earns rewards while testing GPS. These suites delete only
+their temporary quests; run them against disposable data so lasting test rewards
+do not enter a development/assessment guest history. There is no public reset or
+simulation endpoint. Repeated cookie resets create new guest identities; without
+accounts/device attestation, the system cannot enforce one identity per person or
+prove that coordinates are genuine. Losing the session loses access, not records.
+
+Verified locally on 7 December 2026: all 94 Django/PostGIS tests passed, including
+concurrent awards across quests, database uniqueness, transactional rollback and
+older-worker timestamp recovery. All five browser suites passed against a separate
+populated local browser database (exploration, workspace, live, PWA and rewards).
+The rewards suite also verified API-outage recovery. Tiles/routing were mocked;
+desktop, tablet and mobile reward panels were inspected. The disposable browser
+container/database were removed after testing. Original development quests and
+timestamps retained their pre-migration digest, with no test rewards left there.
+This verifies the feature locally, not a new Render release or physical-device
+standalone/GPS behavior.

@@ -1,7 +1,7 @@
 /* Optional foreground geolocation. Reported fixes never enter persistent storage. */
 'use strict';
 window.DublinQuestLive = {
-  create({map, api, run, renderAdventure, refreshSaved, isBusy, tell}) {
+  create({map, api, run, renderAdventure, refreshSaved, showRewards, isBusy, tell}) {
     const $ = id => document.getElementById(id);
     const panel = $('live-adventure');
     const radius = Number(panel.dataset.radius), maxAccuracy = Number(panel.dataset.maxAccuracy);
@@ -116,6 +116,7 @@ window.DublinQuestLive = {
           lat: fix.lat, lng: fix.lng, accuracy_m: fix.accuracy,
         });
         renderAdventure(result.adventure, false);
+        showRewards(result.rewards);
         tell(result.check_in.detail);
         await refreshSaved();
       });

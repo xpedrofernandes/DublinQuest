@@ -59,9 +59,28 @@ latitude from EPSG:4326 to EPSG:2157 and annotates the actual Place with PostGIS
 `ST_Distance`. A primary-key lookup limits this calculation to one attraction.
 The reported distance plus accuracy must be within the configured radius (50 m),
 and accuracy no worse than 25 m. The existing adventure row lock serializes GPS,
-manual progress and regeneration. `visited_at` remains the only persisted visit
-state: repeat requests preserve its timestamp. No migrations, GPS history or
-attendance-verification claim are introduced.
+manual progress and regeneration. `visited_at` keeps the progress timestamp;
+`gps_checked_in_at` records current GPS-assisted confirmation without storing a
+position. Manual undo clears both; regeneration replaces the stops.
+
+`adventures/rewards.py` runs only after successful spatial validation, in the same
+transaction as progress. It locks a `GuestRewards` row for the existing owner UUID
+after the adventure lock, serializing awards even across different adventures.
+`GPSDiscovery` stores one 10 XP award per guest/Place; category is captured when
+earned so staff edits cannot rewrite Art Hunter progress. `AchievementUnlock`
+persists one unlock per guest/code and the one-time 25 XP completion bonus.
+Totals are summed from these records rather than stored as a second counter.
+Database uniqueness constraints back up the row locks. These are ordinary Django
+models/migrations using the existing session pattern, not new login accounts.
+
+Completion rewards require every current stop to have both progress and GPS
+timestamps. A prior discovery in another quest does not silently GPS-confirm a
+manual visit. Rewards survive undo, regeneration and quest deletion; rewarded
+Place records are protected from deletion. `GET /api/rewards/` exposes only the
+current guest's summary with private/no-store caching. The check-in response adds
+the same summary, awarded XP and newly unlocked codes, which the existing
+JavaScript renders without another routing request. No GPS positions, leaderboards
+or attendance-verification claims are introduced.
 
 Every guest object lookup is filtered by the owner UUID held in the server-side session, including routing. Anonymous unsafe requests explicitly enforce CSRF. Staff spatial CRUD uses session authentication, staff permissions, geometry validation and atomic updates; park edits synchronize their representative Place. Protected references prevent deleting attractions used by quests. Staff CRUD is provided by the authenticated DRF browsable interface, not custom Django-admin model screens.
 
