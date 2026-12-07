@@ -81,6 +81,7 @@ def main():
             far = max(quest['stops'], key=lambda s:s['distance_from_start_m'])
             first = quest['stops'][0]
             move(far)
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             page.locator('#live-toggle').click()
             page.wait_for_function("document.querySelector('#live-distance').textContent.includes('reported accuracy')")
             assert page.locator('#live-check-in').is_disabled()
@@ -118,9 +119,11 @@ def main():
             page.locator('#quest-guidance').screenshot(path='/tmp/dq-refined-live.png')
             assert page.locator('#live-distance').inner_text() != distant_distance
             assert page.evaluate('window.__gps.active.size') == 1
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             page.locator('#live-toggle').click()
             assert page.evaluate('window.__gps.active.size') == 0
             assert page.locator('path[fill="#126b9a"][stroke="#ffffff"]').count() == 0
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             page.locator('#live-toggle').click()
             page.wait_for_function("!document.querySelector('#live-check-in').disabled")
             assert page.evaluate('window.__gps.maxActive') == 1
@@ -155,6 +158,7 @@ def main():
             page.locator('#live-check-in').click()
             page.wait_for_function("document.querySelector('main').hasAttribute('aria-busy')")
             assert page.locator('#live-toggle').is_enabled()
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             page.locator('#live-toggle').click()
             assert page.evaluate('window.__gps.active.size') == 0
             assert pending_check_in
@@ -174,6 +178,7 @@ def main():
             assert repeat.status == 200 and not repeat.json()['check_in']['recorded']
             assert repeat.json()['adventure']['stops'][0]['visited_at'] == timestamp
             assert len(route_calls) == 1
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             page.locator('#live-toggle').click()
             page.wait_for_function('window.__gps.active.size === 1')
 
@@ -186,6 +191,7 @@ def main():
             idle(page)
             assert data()['progress']['visited'] == 1
             for index, stop in enumerate(quest['stops'][1:],2):
+                follow(page)
                 move(stop)
                 page.wait_for_function("!document.querySelector('#live-check-in').disabled")
                 page.once('dialog',lambda d:d.accept())
@@ -212,6 +218,7 @@ def main():
             assert page.locator('#next-discovery').is_hidden()
             assert '5 / 5 visited' in page.locator('#live-progress').inner_text()
             assert page.evaluate('window.__gps.active.size') == 0
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             move(first); page.locator('#live-toggle').click()
             page.wait_for_function('window.__gps.active.size === 1')
             # Editing/regenerating stops tracking, and new stops have no old fixes.
@@ -236,6 +243,7 @@ def main():
             page.locator('#refresh-saved').click()
             idle(page)
             page.locator('[data-activity="explore"]').click()
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             move(data()['stops'][0]); page.locator('#live-toggle').click()
             page.wait_for_function('window.__gps.active.size === 1')
             open_saved(second_id)
@@ -266,6 +274,7 @@ def main():
             deny_page.locator('[data-activity="saved"]').click()
             deny_page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
             deny_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
+            if deny_page.locator('#live-toggle').is_hidden(): follow(deny_page)
             deny_page.locator('#live-toggle').click()
             deny_page.wait_for_function("document.querySelector('#live-status').textContent.includes('permission denied')")
             assert deny_page.locator('#live-check-in').is_disabled()
@@ -286,6 +295,7 @@ def main():
             no_page.locator('[data-activity="saved"]').click()
             no_page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
             no_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
+            if no_page.locator('#live-toggle').is_hidden(): follow(no_page)
             no_page.locator('#live-toggle').click()
             assert 'Location is unavailable' in no_page.locator('#live-status').inner_text()
             unsupported.close()

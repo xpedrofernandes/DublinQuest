@@ -88,6 +88,7 @@ def main():
                     # Visually hidden status text must not escape the scrolling
                     # journey and create a large blank area below the workspace.
                     assert page.evaluate('document.documentElement.scrollHeight < innerHeight + 250'),label
+                if page.locator('#map').is_hidden(): page.locator('#mobile-map').click()
                 page.locator('#fit-map').click()
                 page.wait_for_timeout(300)  # Leaflet's fitBounds animation.
                 assert page.evaluate("""() => {
@@ -104,7 +105,7 @@ def main():
             assert page.locator('#map').is_hidden()
             assert page.locator('#rewards-panel').is_visible()
             page.locator('[data-activity="explore"]').click()
-            assert page.locator('#map').is_visible()
+            assert page.locator('#map').is_hidden()
             follow(page)
             assert page.locator('#quest-content #next-discovery').is_visible()
             assert page.locator('#quest-guidance').count()==1
@@ -114,8 +115,7 @@ def main():
             page.locator('#mobile-map').click()
             assert page.locator('#map').bounding_box()['height'] >= 320
             follow(page)
-            map_box = page.locator('#map').bounding_box()
-            assert map_box['height'] >= 120
+            assert page.locator('#map').is_hidden()  # Next stop occupies the mobile workspace.
             quick_box = page.locator('#quick-visit').bounding_box()
             assert quick_box['height']>=44
             # Reachable in the viewport, above bottom navigation, with no page scroll.

@@ -5,7 +5,7 @@ The browser supplies mocked coordinates; this does not verify physical GPS accur
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import planning, text_contrast
+from ui import follow, planning, text_contrast
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8001').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -52,6 +52,7 @@ def main():
                 assert text_contrast(colors)>=4.5,colors
                 page.screenshot(path=f'/tmp/dq-start-locate-{width}.png')
                 page.wait_for_timeout(350)
+                if page.locator('#map').is_hidden(): page.locator('#mobile-map').click()
                 marker=page.locator('#map .start-pin').bounding_box();bounds=page.locator('#map').bounding_box()
                 assert abs(marker['x']+17-bounds['x']-bounds['width']/2)<6
                 assert abs(marker['y']+17-bounds['y']-bounds['height']/2)<6
@@ -96,11 +97,13 @@ def main():
                 assert abs(quest['start']['coordinates'][0]-lng)<1e-5
                 assert abs(quest['start']['coordinates'][1]-lat)<1e-5
                 assert len(posts)==1 and page.evaluate('gpsCalls.watch')==0
+                if page.locator('#adventure-section').is_hidden(): follow(page)
                 page.locator('#edit-quest').click()
                 assert f'{lat:.5f}, {lng:.5f}' in page.locator('#start-label').inner_text()
                 page.locator('#locate-start').click()
                 page.locator('#return-quest').click();idle()
                 page.evaluate('pending.shift().success({coords:{latitude:0,longitude:0,accuracy:1}})')
+                if page.locator('#adventure-section').is_hidden(): follow(page)
                 page.locator('#back-to-planning').click()
                 assert page.locator('#planning-next').is_disabled()
                 assert page.locator('#fit-map').is_hidden()

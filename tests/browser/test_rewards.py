@@ -55,6 +55,7 @@ def main():
         def arrive(stop):
             lng,lat = stop['place']['geometry']['coordinates']
             context.set_geolocation({'latitude':lat,'longitude':lng,'accuracy':5})
+            if page.locator('#live-toggle').is_hidden(): follow(page)
             if page.locator('#live-toggle').inner_text()=='Start tracking':page.locator('#live-toggle').click()
             page.wait_for_function("!document.querySelector('#live-check-in').disabled")
             page.once('dialog',lambda d:d.accept())
@@ -69,6 +70,7 @@ def main():
             assert page.locator('#total-xp').inner_text()=='0 XP'
             art = generate('public_art','Rewards art test — temporary')
             # Manual progress earns nothing and carries no current GPS evidence.
+            if page.locator('#adventure-section').is_hidden(): follow(page)
             page.locator('#quick-visit').click()
             idle(page)
             assert status()['total_xp']==0

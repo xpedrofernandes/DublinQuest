@@ -40,7 +40,10 @@ Use a disposable local database for automated tests, not the public deployment.
 
 Desktop keeps an internally scrolling context panel beside the map. Mobile has
 Explore/My Quests/Discoveries/Spatial Tools navigation and Map/Next stop/Itinerary
-views. Visit and tracking actions remain outside the scrolling quest content.
+views plus Plan quest. Each mobile view fills the content area: the map is hidden
+in Next stop, Itinerary and Plan quest. Visit/tracking controls belong to Next
+stop; the Itinerary has its own scrolling list. Desktop keeps its original tabs.
+Visit and tracking actions remain outside the scrolling quest content.
 Check 1440, 820, 390 and 320 px widths and phone landscape: no page overflow,
 covered controls or hidden attribution. Use Map for a larger map when needed.
 Check Tab/Shift+Tab, Enter/Space, visible focus, dialog Escape, search suggestions
@@ -213,7 +216,7 @@ docker compose run -d --name dq-browser-tests -p 127.0.0.1:8001:8000 -e DATABASE
 export DQ_TEST_URL=http://localhost:8001
 export DQ_DISPOSABLE_TEST_DB=1
 /tmp/dq-browser-env/bin/python tests/browser/test_safety.py
-for suite in explore workspace app_workspace live rewards pwa time_adventures planning_navigation planning_steps start_location; do
+for suite in explore workspace app_workspace live rewards pwa time_adventures planning_navigation planning_steps start_location mobile_views; do
   /tmp/dq-browser-env/bin/python "tests/browser/test_${suite}.py" || break
 done
 ```
@@ -225,7 +228,9 @@ commands individually, then set `$env:DQ_TEST_URL='http://localhost:8001'` and
 installation and set `$env:DQ_CHROME` to the Chrome executable. The Bash loop can
 be replaced by the individual commands from the table below.
 
-`time_server.py` refuses databases outside `dq_time_*` and mocks outbound ORS,
+`time_server.py` refuses databases outside `dq_time_*`, closes test database
+connections after each request to avoid retaining runserver thread connections,
+and mocks outbound ORS,
 not application APIs. GPS/reward/time suites additionally require explicit
 `DQ_TEST_URL` and `DQ_DISPOSABLE_TEST_DB=1`, rejecting public hosts and the normal
 port 8000. This is a guard against mistakes, not a way to prove an arbitrary port
@@ -249,6 +254,7 @@ Commands below use the host Python environment above and the exported test targe
 | `test_time_adventures.py` | Time/distance modes, estimates/isochrone, saved-route reuse, GPS and provider-error UI |
 | `test_planning_navigation.py` | Back versus Edit, unchanged saved quests, late responses and cache reuse |
 | `test_planning_steps.py` | Sequential steps, validation, summary, retained values and keyboard navigation |
+| `test_mobile_views.py` | Exclusive mobile tabs, planner drafts, scrolling, map sizing, tracking and saved quests at 390×844, 375×812, 375×667 and touch landscape 844×390 |
 | `test_start_location.py` | One-shot geolocation, stale callbacks, denial/fallback, saved-button computed contrast in normal/hover/focus/active states |
 
 All browser suites use real local Django APIs and PostGIS. Fixtures provide ORS
@@ -271,3 +277,46 @@ at 2,567 seconds: 827 walking, 1,620 assumed visits and 120 buffer. Three live
 Directions calls were made; no new isochrone or quest was saved. This is a dated
 provider observation, not a current deployment check, a performance benchmark or
 proof of outdoor completion time. The automated fixtures above are separate.
+
+## Mobile view regression and iPhone checks
+
+The four workspace tabs select Map, Next stop, Itinerary or Plan quest, without
+recreating the Leaflet map or requesting another walking route. Newly opened or
+generated quests show Map. Map/Next stop/Itinerary preserve tracking; entering
+the planner stops tracking, as Edit quest already did. Plan quest retains the
+current unfinished step and values when moving between tabs. Explicit Edit quest
+starts at Step 1; Return discards unapplied edits. Back to planning clears only
+the active workspace, leaving the saved quest in My Quests.
+
+On an iPhone, reopen a saved quest and switch all four tabs repeatedly. Check that
+only the selected view occupies the content area, there is no blank row above
+it, the itinerary starts at its first card, and its bottom actions can be reached.
+Mark/undo visits, test tracking and check-in, edit/return and Back to planning,
+then refresh and reopen. Check portrait/landscape, Safari toolbar expansion and
+standalone mode. Landscape touch devices move activity navigation to the header
+to give the map more height. Safe-area padding and map attribution must remain
+visible. A real iPhone check is still required; WebKit automation is not iOS Safari.
+
+Run the focused suite against the disposable fixture described above:
+
+```bash
+DQ_TEST_URL=http://localhost:8001 DQ_DISPOSABLE_TEST_DB=1 /tmp/dq-browser-env/bin/python tests/browser/test_mobile_views.py
+```
+
+For Safari-engine coverage, install the optional test browser and run:
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=/tmp/dq-playwright-browsers /tmp/dq-browser-env/bin/python -m playwright install webkit
+PLAYWRIGHT_BROWSERS_PATH=/tmp/dq-playwright-browsers DQ_BROWSER=webkit DQ_TEST_URL=http://localhost:8001 DQ_DISPOSABLE_TEST_DB=1 /tmp/dq-browser-env/bin/python tests/browser/test_mobile_views.py
+```
+
+This layout suite blocks service workers so route interception works consistently
+in both engines; the separate PWA suite covers actual workers and offline/update
+behaviour. These are real browser captures with mocked tiles and walking geometry,
+not evidence of live streets or physical GPS accuracy:
+
+- [Map](screenshots/mobile-map.png)
+- [Next stop](screenshots/mobile-next-stop.png)
+- [Itinerary](screenshots/mobile-itinerary.png)
+- [Planner](screenshots/mobile-planner.png)
+- [Landscape map](screenshots/mobile-landscape.png)

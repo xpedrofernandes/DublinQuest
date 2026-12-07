@@ -50,13 +50,18 @@ def itinerary(page):
 
 
 def follow(page):
-    if not page.locator('#follow-view').is_visible():
-        if page.locator('#mobile-follow').is_visible(): page.locator('#mobile-follow').click()
-        else: page.locator('[data-activity="explore"]').click()
-    page.locator('#follow-view').click()
+    if page.locator('#mobile-follow').is_visible():
+        page.locator('#mobile-follow').click()
+    else:
+        if not page.locator('#follow-view').is_visible():
+            page.locator('[data-activity="explore"]').click()
+        page.locator('#follow-view').click()
 
 
 def edit(page):
+    if page.locator('#edit-quest').is_visible():
+        page.locator('#edit-quest').click()
+        return
     choices = page.locator('[data-edit-quest]:visible')
     if choices.count(): choices.first.click()
     else: page.locator('#map-edit').click()
@@ -77,6 +82,8 @@ def walking_ready(page):
 
 def planning(page, step):
     """Use visible Back/Continue controls, retaining real form validation."""
+    if page.locator('#builder').is_hidden() and page.locator('#mobile-plan').is_visible():
+        page.locator('#mobile-plan').click()
     def current():
         return page.locator('#planning-steps li').evaluate_all(
             "items => items.findIndex(item => item.getAttribute('aria-current') === 'step') + 1")

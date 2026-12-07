@@ -147,6 +147,7 @@ def main():
             quest = response.value.json(); created = quest["id"]
             walking_ready(page)
             assert len(quest["stops"]) == 5
+            if page.locator('#adventure-section').is_hidden(): follow(page)
             page.locator("#quick-visit").click(); idle()
             assert "1 of 5" in page.locator("#progress-label").inner_text()
             assert len(walking_calls) == 1
@@ -171,6 +172,7 @@ def main():
             # Existing page: failed offline mutations must not report saved progress.
             context.set_offline(True)
             page.wait_for_selector("#pwa-connection:not([hidden])")
+            if page.locator('#adventure-section').is_hidden(): follow(page)
             page.locator("#quick-visit").click(); idle()
             assert "1 of 5" in page.locator("#progress-label").inner_text()
             assert "Unable to reach" in page.locator("#feedback").inner_text()
@@ -209,6 +211,7 @@ def main():
             assert all(name in page.evaluate("caches.keys()") for name in old_caches)
             pending = []
             page.route("**/stops/*/", lambda r: pending.append(r))
+            if page.locator('#adventure-section').is_hidden(): follow(page)
             page.locator("#quick-visit").click()
             page.wait_for_function("document.querySelector('main').hasAttribute('aria-busy')")
             page.locator("#pwa-update").click()

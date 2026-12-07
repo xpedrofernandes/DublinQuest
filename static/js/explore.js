@@ -12,12 +12,12 @@
   let rewardTimer;
   const walkingCache = new Map();
   const stopMarkers = new Map();
-  const mobileLayout = window.matchMedia('(max-width: 700px)');
+  const mobileLayout = window.matchMedia('(max-width: 700px), (max-width: 1000px) and (max-height: 500px) and (pointer: coarse)');
   let planningStep = 1;
   let locatingStart = false, startLocationRequest = 0;
   let editingQuest = false, lastQuickStop = null, pendingQuestFocus = null;
   let activity = 'explore';
-  let journeyView = 'follow', mobileView = 'split';
+  let journeyView = 'follow', mobileView = mobileLayout.matches ? 'details' : 'split';
   let searchTimer, searchVersion = 0, searchMatches = [], searchIndex = -1;
   // Published reference coordinates, checked 2 Nov 2026; not entrance claims.
   // Wikidata P625: Q258464, Q1432605, Q920229 (CC0). See DATA_SOURCES.md.
@@ -27,6 +27,8 @@
     {name: 'Temple Bar', lat: 53.3455875, lng: -6.2627777778}
   ];
   function arrangeQuest() {
+    // Mobile has exclusive screens; the desktop split must not leak into a tab.
+    if (mobileLayout.matches && mobileView === 'split') mobileView = 'details';
     const active = Boolean(state.adventure);
     const exploring = activity === 'explore';
     document.body.dataset.view = activity;
@@ -54,10 +56,13 @@
     $('itinerary-view').setAttribute('aria-pressed', String(journeyView === 'itinerary'));
     for (const id of ['journey-link', 'mobile-follow']) $(id).hidden = !active;
     $('mobile-map').setAttribute('aria-pressed', String(mobileView === 'map'));
-    $('mobile-follow').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'follow' && mobileView !== 'map'));
-    $('journey-link').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'itinerary'));
+    $('mobile-follow').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'follow' && mobileView === 'details'));
+    $('journey-link').setAttribute('aria-pressed', String(exploring && active && !editingQuest && journeyView === 'itinerary' && mobileView === 'details'));
+    $('mobile-plan').setAttribute('aria-pressed', String(exploring && (!active || editingQuest) && mobileView === 'details'));
     syncIsochrone(); syncStartHint();
-    requestAnimationFrame(() => map.invalidateSize({pan: false}));
+    requestAnimationFrame(() => {
+      if ($('map').getClientRects().length) map.invalidateSize({pan: mobileLayout.matches, animate: false});
+    });
   }
   // Navigation changes presentation only; the map, quest and route cache survive.
   function showActivity(view, focus = true) {
@@ -77,9 +82,9 @@
       panel.focus({preventScroll: true});
     }
   }
-  function editQuest() {
+  function editQuest(resetStep = true) {
     live?.stop();
-    showPlanningStep(1, false);
+    if (resetStep) showPlanningStep(1, false);
     editingQuest = true; showActivity('explore', false);
     mobileView = 'details'; arrangeQuest();
     document.querySelector('.builder-scroll').scrollTop = 0;
@@ -117,14 +122,17 @@
     tell('Plan a new exploration. Your previous quest is still in My Quests.');
   }
   function showMap() {
+    const center = map.getCenter(), zoom = map.getZoom();
     if (['saved', 'discoveries'].includes(activity)) activity = 'explore';
     mobileView = 'map'; arrangeQuest();
     map.invalidateSize({pan: false});
+    // A view set while hidden used a zero-sized container; restore its centre.
+    map.setView(center, zoom, {animate: false});
     $('map').focus({preventScroll: true});
   }
   function showJourney(view) {
     journeyView = view; editingQuest = false; activity = 'explore';
-    mobileView = view === 'itinerary' ? 'details' : 'split';
+    mobileView = mobileLayout.matches || view === 'itinerary' ? 'details' : 'split';
     $('quest-content').scrollTop = 0;
     arrangeQuest();
   }
@@ -561,7 +569,9 @@
       content.append(controls, detail); card.append(content); list.append(card);
     }
     if (changed || focus || openWalking) {
-      editingQuest = false; activity = 'explore'; journeyView = 'follow'; mobileView = 'split';
+      editingQuest = false; activity = 'explore'; journeyView = 'follow';
+      mobileView = mobileLayout.matches ? 'map' : 'split';
+      if (mobileLayout.matches) showPlanningStep(1, false);
     }
     arrangeQuest();
     $('welcome').hidden = true;
@@ -569,7 +579,7 @@
     if (fit) fitResults();
     if (focus) {
       $('quest-content').scrollTop = 0;
-      $('adventure-heading').focus({preventScroll: true});
+      $(mobileLayout.matches ? 'map' : 'adventure-heading').focus({preventScroll: true});
     } else {
       $('quest-content').scrollTop = journeyScroll;
       // Saving a visit must not scroll the page or move the visible map.
@@ -782,7 +792,7 @@
       radiusLayer = L.geoJSON(data.search_area, {style: {color: '#58774b', weight: 1.5, fillOpacity: .04}}).addTo(map);
     }
     $('spatial-section').hidden = false;
-    if (mobileLayout.matches) { mobileView = 'split'; arrangeQuest(); }
+    if (mobileLayout.matches) { mobileView = 'map'; arrangeQuest(); }
     if (!data.features.length) $('spatial-list').append(node('p', 'No matching locations found. Try a different radius, category or park.'));
     fitResults(); $('spatial-heading').focus(); tell(summary);
   }
@@ -826,6 +836,7 @@
       event.preventDefault(); showJourney('itinerary');
     });
     $('mobile-map').addEventListener('click', showMap);
+    $('mobile-plan').addEventListener('click', () => editQuest(false));
     for (const id of ['mobile-follow', 'follow-view']) $(id).addEventListener('click', () => {
       showJourney('follow');
       if (id === 'mobile-follow') { mobileView = 'details'; arrangeQuest(); }
@@ -877,10 +888,16 @@
     $('return-quest').addEventListener('click', () => renderAdventure(state.adventure, true, true));
     $('apply-regenerate').addEventListener('click', () => $('regenerate').click());
     $('quest-data').addEventListener('click', () => showActivity('spatial'));
-    mobileLayout.addEventListener('change', () => { mobileView = 'split'; arrangeQuest(); });
+    mobileLayout.addEventListener('change', () => {
+      mobileView = mobileLayout.matches ? (state.adventure && !editingQuest ? 'map' : 'details') : 'split';
+      arrangeQuest();
+    });
     // Standalone mode, orientation changes and mobile browser chrome can resize
     // the map without a new quest. Recalculate tiles without changing its centre.
-    const resizeMap = () => requestAnimationFrame(() => map.invalidateSize({pan: false}));
+    const resizeMap = () => requestAnimationFrame(() => {
+      // Invalidating a display:none map loses its last non-zero size/centre.
+      if ($('map').getClientRects().length) map.invalidateSize({pan: mobileLayout.matches, animate: false});
+    });
     if ('ResizeObserver' in window) new ResizeObserver(resizeMap).observe($('map'));
     window.addEventListener('pageshow', resizeMap);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) resizeMap(); });

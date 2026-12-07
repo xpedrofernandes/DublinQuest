@@ -6,7 +6,7 @@ Saved quest assertions use the real session-owned Django API.
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import planning, edit, itinerary, walking_ready
+from ui import follow, planning, edit, itinerary, walking_ready
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8001').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -34,6 +34,7 @@ def main():
             def idle():page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             def back():
                 before=len(mutations)
+                if page.locator('#adventure-section').is_hidden(): follow(page)
                 page.locator('#back-to-planning').click()
                 assert page.locator('#builder').is_visible()
                 assert page.locator('#builder').evaluate('(e)=>e===document.activeElement')
@@ -66,6 +67,7 @@ def main():
                     assert all(e.evaluate('(e)=>getComputedStyle(e).cursor')=='pointer' for e in page.locator(selector).all())
                 quest=generate(f'Navigation {width}', mode)
                 walking_ready(page)
+                follow(page)
                 button=page.locator('#back-to-planning')
                 assert button.is_visible()
                 assert button.bounding_box()['y']+button.bounding_box()['height']<=page.locator('#quest-overview').bounding_box()['y']+1
@@ -79,6 +81,7 @@ def main():
                 page.locator('#return-quest').click();idle()
                 lng,lat=quest['start']['coordinates']
                 context.set_geolocation({'latitude':lat,'longitude':lng,'accuracy':5})
+                if page.locator('#live-toggle').is_hidden(): follow(page)
                 page.locator('#live-toggle').click()
                 page.wait_for_function("document.querySelector('#live-toggle').textContent==='Stop tracking'")
                 back()
@@ -87,6 +90,7 @@ def main():
                 page.locator('[data-activity=saved]').click()
                 page.locator('#saved-list article').filter(has_text=quest['title']).get_by_role('button',name='Open adventure').click();idle()
                 walking_ready(page)
+                follow(page)
                 assert page.locator('#back-to-planning').is_visible()
                 assert '1 of' in page.locator('#progress-label').inner_text()
                 assert page.locator('#live-toggle').inner_text()=='Start tracking'

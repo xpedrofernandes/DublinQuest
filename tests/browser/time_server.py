@@ -19,6 +19,8 @@ from django.core.management import execute_from_command_line
 
 if not settings.DATABASES['default']['NAME'].startswith('dq_time_'):
     raise SystemExit('Refusing to run fixtures against a non-test database.')
+# runserver uses short-lived request threads; don't retain their test connections.
+settings.DATABASES['default']['CONN_MAX_AGE'] = 0
 settings.ORS_API_KEY = 'browser-fixture-placeholder'
 
 

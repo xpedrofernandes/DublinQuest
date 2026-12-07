@@ -52,12 +52,13 @@ def main():
                     assert link.bounding_box()['y']>=0
                     link.evaluate('(e)=>e.focus({preventScroll:true})')
                     assert link.evaluate('(e)=>e===document.activeElement')
-                for selector in ('#live-toggle','#quick-visit','#itinerary-view'):
+                for selector in ('#live-toggle','#quick-visit', '#journey-link' if width<=700 else '#itinerary-view'):
                     reachable(selector)
                 if height>=700 and width>700:
                     reachable('#next-name');reachable('#progress-label')
                 page.screenshot(path='/tmp/dq-app-check.png')
                 reachable('#next-name')
+                if page.locator('#map').is_hidden(): page.locator('#mobile-map').click()
                 page.locator('#fit-map').click();page.wait_for_timeout(250)
                 assert page.evaluate('''() => {
                     const map=document.querySelector('#map').getBoundingClientRect();
@@ -76,7 +77,7 @@ def main():
                 itinerary(page)
                 assert page.locator('#journey-details').is_visible()
                 assert page.locator('#stop-list li').count()==5
-                reachable('#itinerary-view')
+                reachable('#journey-link' if width<=700 else '#itinerary-view')
             page.set_viewport_size({'width':1366,'height':768});follow(page)
             itinerary(page);page.locator('#stop-list input').first.check();idle()
             assert '1 of 5' in page.locator('#progress-label').inner_text()

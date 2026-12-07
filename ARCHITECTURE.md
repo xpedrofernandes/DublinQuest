@@ -104,8 +104,10 @@ guest session, adventure and walking-route cache are retained.
 A flex/grid shell uses `100dvh` and `min-height:0` to fit the available viewport.
 Content scrolls in the selected panel, with the builder submit button and quest
 tracking/visit actions outside the scrolling region. Desktop keeps the map beside
-the context panel. Mobile has safe-area-aware bottom navigation, a split overview
-and explicit Map or detail screens; no drag gesture or overlay drawer is required.
+the context panel. Mobile has exclusive Map, Next stop, Itinerary and Plan quest
+screens, with activity navigation below in portrait and in the header on short
+touch landscape screens. Panels share the first grid row; hiding a view does not
+reserve an empty track. No drag gesture or overlay drawer is required.
 Small-height layouts reduce secondary summary content and retain internal scroll.
 Native dialog provides scrollable attribution with Escape/focus restoration.
 

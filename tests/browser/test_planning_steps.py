@@ -5,7 +5,7 @@ Tiles and ORS are fixtures; quest creation and saved progress use real PostGIS.
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import planning
+from ui import follow, planning
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8001').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -90,11 +90,13 @@ def main():
                     page.locator('#generate').click(); idle()
                 quest = response.value.json(); assert response.value.status == 201, quest
                 created.append(quest['id']); assert len(posts) == 1
+                if page.locator('#adventure-section').is_hidden(): follow(page)
                 page.locator('#edit-quest').click(); check_step(1)
                 planning(page, 3)
                 assert page.locator('#adventure-title').input_value() == quest['title']
                 assert page.locator('#apply-regenerate').is_visible()
                 page.locator('#return-quest').click(); idle()
+                if page.locator('#adventure-section').is_hidden(): follow(page)
                 page.locator('#back-to-planning').click(); check_step(1)
                 assert page.locator('#planning-next').is_disabled()
                 assert context.request.get(BASE+f"/api/adventures/{quest['id']}/").status == 200

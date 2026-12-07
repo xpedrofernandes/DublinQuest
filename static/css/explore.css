@@ -338,7 +338,7 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
   .page-shell { padding:6px 10px 12px; }
   .explore-layout { grid-template-columns:310px minmax(0,1fr); gap:12px; }
 }
-@media (max-width:700px) {
+@media (max-width:700px), (max-width:1000px) and (max-height:500px) and (pointer:coarse) {
   .site-header { margin:6px 9px; padding:4px 7px; gap:5px; border-radius:12px; }
   .brand { font-size:1.15rem; }
   .brand-icon { width:27px; height:27px; margin-right:5px; }
@@ -354,9 +354,10 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
   .quest-nav { display:flex; flex:0 0 auto; gap:5px; margin:0 0 6px; }
   .quest-nav button { flex:1; min-height:44px; padding:4px; border:var(--edge); border-radius:8px; background:var(--surface); font-size:.7rem; }
   .quest-nav [aria-pressed="true"] { background:var(--yellow); font-weight:800; text-decoration:none; }
-  .explore-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,.45fr) minmax(0,.55fr); gap:8px; }
+  .explore-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:0; }
   .map-and-results { grid-column:1; grid-row:1; width:100%; }
-  .explore-layout > :is(#builder,#adventure-section,#saved-section,#rewards-panel,#spatial-tools) { grid-column:1; grid-row:2; width:100%; height:100%; padding:12px; }
+  /* Match the ID specificity of the desktop placement: no implicit empty row. */
+  .explore-layout > :is(#builder,#adventure-section,#saved-section,#rewards-panel,#spatial-tools) { grid-column:1; grid-row:1; width:100%; height:100%; padding:12px; }
   .explore-layout > :is(#builder,#adventure-section) { padding:0; }
   .map-frame { border-radius:10px; }
   .map-caption { display:none; }
@@ -364,12 +365,19 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
   .map-heading > span { letter-spacing:0; }
   .map-controls { gap:3px; }
   .map-controls .text-button { font-size:.68rem; padding:4px; }
-  .map-route-summary { padding:5px 10px; }
+  .map-route-summary { padding:5px 10px; max-height:35%; }
   #map-route-status { font-size:.68rem; }
   #route-details > summary { min-height:32px; }
-  .builder-scroll { padding:14px; }
-  #builder-title { font-size:2.5rem; }
-  .builder-step { font-size:1.6rem; }
+  .builder-scroll { padding:12px; }
+  #builder-title { margin:2px 0 8px; font-size:1.55rem; line-height:1.1; }
+  #builder-title .outlined-word { display:inline; margin-left:5px; -webkit-text-stroke:1px var(--ink); text-shadow:1px 1px 0 var(--ink); }
+  .builder-scroll > .eyebrow,.builder-intro { display:none; }
+  .planning-steps { margin:8px 0 12px; }
+  .builder-step { margin:8px 0 6px; font-size:1.4rem; }
+  .step-description { margin:6px 0 10px; font-size:.75rem; }
+  .start-method { padding:9px 0; }
+  #return-quest { padding:4px 0; margin:0 0 4px !important; border:0; background:transparent; box-shadow:none; text-align:left; text-decoration:underline; }
+  #edit-explanation { margin:0 0 8px; font-size:.7rem; }
   .builder-actions { padding:9px 11px; }
   input.form-control,select.form-select { font-size:16px; }
   #quest-overview { padding:8px 12px; }
@@ -378,7 +386,11 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
   .quest-facts { margin:4px 0; font-size:.65rem; }
   .progress-heading { font-size:.7rem; }
   #quest-overview progress { margin:4px 0; }
-  .journey-toolbar { padding:2px 8px; gap:4px; }
+  .journey-toolbar { justify-content:flex-end; padding:0 8px; border-bottom:0; }
+  .journey-toolbar #follow-view,.journey-toolbar #itinerary-view { display:none; }
+  #edit-quest { padding:4px 6px; border:0; background:transparent; color:var(--ink); box-shadow:none; text-decoration:underline; }
+  body[data-journey-view="itinerary"] #quest-action-bar { display:none; }
+  #journey-details > summary { display:none; }
   .journey-toolbar button { min-height:44px; font-size:.7rem; }
   #quest-content { padding:8px 12px; }
   .next-discovery h3 { font-size:1.25rem; }
@@ -424,6 +436,15 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
   .quest-action-bar:not(.tracking) #live-recenter { display:none; }
   .quest-action-bar #quick-visit { text-align:left; }
   .next-discovery h3 { margin:0; }
+}
+/* Landscape phones have width for activity links in the masthead. Moving them
+   there frees map height without shrinking controls or hiding navigation. */
+@media (max-width:1000px) and (max-height:500px) and (pointer:coarse) {
+  #main-navigation { position:static; display:flex; gap:3px; margin-left:auto; padding:0; border:0; background:transparent; box-shadow:none; }
+  #main-navigation a { min-height:44px; padding:4px 7px; font-size:.68rem; }
+  .header-utilities { margin-left:0; }
+  .page-shell { padding-bottom:8px; }
+  .map-route-summary { height:30%; max-height:30%; }
 }
 @media (prefers-reduced-motion:reduce) {
   * { scroll-behavior:auto !important; transition:none !important; }

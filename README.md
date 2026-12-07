@@ -302,8 +302,10 @@ Public GeoJSON endpoints provide place/park listings, category filters, proximit
    reviews the choices before building. Back preserves them. The quest is saved
    in PostgreSQL and accessible through this browser’s guest session; no account is needed.
 3. Use the map and journey together. The app fits the viewport: desktop keeps a contextual panel beside the map,
-   while mobile has persistent bottom navigation and Map / Next stop / Itinerary
-   views. Visit and tracking actions stay at the bottom of the quest panel.
+   while mobile has activity navigation and separate Map / Next stop / Itinerary /
+   Plan quest views. Each mobile tab fills the content area; the map stays
+   hidden while reading the journey or planning. Visit and tracking actions stay
+   at the bottom of the Next stop panel.
 4. Mark or undo visits from cards or marker popups. Visited markers retain their
    number with an emerald checkmark; the first unvisited stop has an orange ring
    and arrow. Cards distinguish Next stop, Upcoming and Visited, with GPS-assisted and
