@@ -30,12 +30,30 @@ def main():
         def idle(): page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
         try:
             page.goto(BASE); idle()
+            # Each activity has one contextual panel. Navigation is keyboard
+            # accessible and keeps the existing map DOM rather than recreating it.
+            page.evaluate("window.testMapElement = document.querySelector('#map')")
+            for activity,panel in [('saved','saved-section'),('discoveries','rewards-panel'),('spatial','spatial-tools')]:
+                link = page.locator(f'[data-activity="{activity}"]')
+                link.focus(); link.press('Enter')
+                assert link.get_attribute('aria-current')=='page'
+                assert page.locator(f'#{panel}').is_visible()
+                assert page.locator(f'#{panel}').evaluate('(e)=>e===document.activeElement')
+                assert page.locator('#builder').is_hidden()
+                assert page.locator('#map').is_visible()
+                assert page.evaluate("window.testMapElement===document.querySelector('#map')")
+            assert page.locator('#nearby').is_disabled()
+            page.locator('#tools-edit').click()
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
                 page.locator('#generate').click(); idle()
             created = response.value.json()['id']
             page.wait_for_selector('#walking-summary:not([hidden])')
             assert page.locator('#builder').is_hidden()
+            for activity in ('saved','discoveries','spatial','explore'):
+                page.locator(f'[data-activity="{activity}"]').click()
+            assert len(calls)==1  # Activity switches do not request routing again.
+            assert page.locator('#adventure-section').is_visible()
             page.wait_for_timeout(300)
             before = page.locator('#map').bounding_box()
             page.locator('#stop-list input').last.check(); idle()
@@ -58,8 +76,27 @@ def main():
                 page.set_viewport_size({'width':width,'height':height})
                 page.wait_for_timeout(300)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),label
+                if width > 700:
+                    # Visually hidden status text must not escape the scrolling
+                    # journey and create a large blank area below the workspace.
+                    assert page.evaluate('document.documentElement.scrollHeight < innerHeight + 250'),label
+                page.locator('#fit-map').click()
+                page.wait_for_timeout(300)  # Leaflet's fitBounds animation.
+                assert page.evaluate("""() => {
+                    const map = document.querySelector('#map').getBoundingClientRect();
+                    return [...document.querySelectorAll('#map .quest-pin')].every(marker => {
+                        const box = marker.getBoundingClientRect();
+                        return box.left >= map.left && box.right <= map.right
+                            && box.top >= map.top && box.bottom <= map.bottom;
+                    });
+                }"""),label
                 page.locator('#map-panel').scroll_into_view_if_needed()
                 page.screenshot(path=f'/tmp/dq-workspace-{label}.png',full_page=True)
+            page.locator('[data-activity="discoveries"]').click()
+            assert page.locator('#map').is_hidden()
+            assert page.locator('#rewards-panel').is_visible()
+            page.locator('[data-activity="explore"]').click()
+            assert page.locator('#map').is_visible()
             assert page.locator('#mobile-next-slot #next-discovery').is_visible()
             assert not page.locator('#journey-details').evaluate('(e)=>e.open')
             next_name = page.locator('#next-name').inner_text()
@@ -79,6 +116,7 @@ def main():
             assert page.locator('#journey-details').evaluate('(e)=>e.open')
             page.locator('#stop-list input').first.check();idle()
             assert len(calls)==2
+            page.locator('[data-activity="saved"]').click()
             page.locator('#saved-list button').click();idle()
             assert '1 of 5' in page.locator('#progress-label').inner_text()
             assert len(calls)==2

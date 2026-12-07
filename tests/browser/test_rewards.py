@@ -116,7 +116,7 @@ def main():
             assert status()['total_xp']==125
             page.reload();idle()
             assert page.locator('#total-xp').inner_text()=='125 XP'
-            page.locator('#rewards-panel > summary').click()
+            page.locator('[data-activity="discoveries"]').click()
             assert page.locator('.achievement-card.unlocked').count()==4
             for width,height in [(1440,1050),(820,1180),(390,844),(320,740)]:
                 page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
@@ -126,11 +126,13 @@ def main():
             assert not page.evaluate("async () => {for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) if (r.url.includes('/api/')) return true; return false;}")
             page.route('**/api/rewards/',lambda r:r.fulfill(status=503,json={'detail':'Test outage'}))
             page.reload();idle()
-            page.locator('#rewards-panel > summary').click()
+            page.locator('[data-activity="discoveries"]').click()
             page.wait_for_function("document.querySelector('#rewards-status').textContent.includes('could not load')")
+            page.locator('[data-activity="explore"]').click()
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
             assert page.locator('#generate').is_enabled()
             page.unroute('**/api/rewards/')
+            page.locator('[data-activity="discoveries"]').click()
             page.locator('#refresh-rewards').click();idle()
             assert page.locator('#total-xp').inner_text()=='125 XP'
             other = browser.new_context();other_page=other.new_page()

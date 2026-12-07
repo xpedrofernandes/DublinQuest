@@ -59,6 +59,7 @@ def main():
         def open_saved(quest_id):
             # Select by the stable href-free API ID via the known title in our own list.
             title = context.request.get(f'{BASE}/api/adventures/{quest_id}/').json()['title']
+            page.locator('[data-activity="saved"]').click()
             page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
             idle()
 
@@ -201,7 +202,9 @@ def main():
                 headers={'X-CSRFToken':token})
             assert second.status == 201
             second_id = second.json()['id']; created.append(second_id)
+            page.locator('[data-activity="saved"]').click()
             page.locator('#refresh-saved').click(); idle()
+            page.locator('[data-activity="explore"]').click()
             move(data()['stops'][0]); page.locator('#live-toggle').click()
             page.wait_for_function('window.__gps.active.size === 1')
             open_saved(second_id)
@@ -225,6 +228,7 @@ def main():
             deny_page.goto(BASE)
             deny_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             title = second.json()['title']
+            deny_page.locator('[data-activity="saved"]').click()
             deny_page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
             deny_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             deny_page.locator('#live-toggle').click()
@@ -242,6 +246,7 @@ def main():
             unsupported.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=TILE))
             no_page = unsupported.new_page(); no_page.route('**/walking-route/',walking)
             no_page.goto(BASE); no_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
+            no_page.locator('[data-activity="saved"]').click()
             no_page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
             no_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             no_page.locator('#live-toggle').click()

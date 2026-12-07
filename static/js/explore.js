@@ -12,6 +12,7 @@
   const stopMarkers = new Map();
   const mobileLayout = window.matchMedia('(max-width: 700px)');
   let editingQuest = false, lastQuickStop = null, pendingQuestFocus = null;
+  let activity = 'explore';
   let searchTimer, searchVersion = 0, searchMatches = [], searchIndex = -1;
   // Published reference coordinates, checked 2 Nov 2026; not entrance claims.
   // Wikidata P625: Q258464, Q1432605, Q920229 (CC0). See DATA_SOURCES.md.
@@ -22,20 +23,44 @@
   ];
   function arrangeQuest() {
     const active = Boolean(state.adventure);
+    const exploring = activity === 'explore';
+    document.body.dataset.view = activity;
     document.body.classList.toggle('quest-active', active);
     document.body.classList.toggle('quest-editing', active && editingQuest);
-    $('builder').hidden = active && !editingQuest;
-    $('adventure-section').hidden = !active || editingQuest;
+    $('builder').hidden = !exploring || (active && !editingQuest);
+    $('adventure-section').hidden = !exploring || !active || editingQuest;
+    for (const [view, id] of Object.entries({saved: 'saved-section', discoveries: 'rewards-panel', spatial: 'spatial-tools'})) {
+      $(id).hidden = activity !== view;
+    }
+    document.querySelectorAll('[data-activity]').forEach(link => {
+      if (link.dataset.activity === activity) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
     for (const id of ['return-quest', 'edit-explanation', 'apply-regenerate']) $(id).hidden = !active;
     $('map-edit').hidden = !active;
     $('map-route-summary').hidden = !active;
     const slot = mobileLayout.matches ? $('mobile-next-slot') : $('journey-next-slot');
     if ($('next-discovery').parentElement !== slot) slot.append($('next-discovery'));
+    const liveSlot = mobileLayout.matches ? $('mobile-live-slot') : $('journey-live-slot');
+    if ($('live-adventure').parentElement !== liveSlot) liveSlot.append($('live-adventure'));
+    for (const id of ['mobile-next-slot', 'mobile-live-slot']) $(id).hidden = !exploring || editingQuest || !active;
     requestAnimationFrame(() => map.invalidateSize({pan: false}));
+  }
+  // Navigation changes presentation only; the map, quest and route cache survive.
+  function showActivity(view, focus = true) {
+    activity = view;
+    if (view !== 'explore') live?.stop();
+    arrangeQuest();
+    const panel = $({explore: state.adventure && !editingQuest ? 'adventure-section' : 'builder',
+      saved: 'saved-section', discoveries: 'rewards-panel', spatial: 'spatial-tools'}[view]);
+    if (focus) {
+      panel.focus({preventScroll: true});
+      if (mobileLayout.matches) panel.scrollIntoView({block: 'start'});
+    }
   }
   function editQuest() {
     live?.stop();
-    editingQuest = true; arrangeQuest();
+    editingQuest = true; showActivity('explore', false);
     $('builder').focus({preventScroll: true});
     if (mobileLayout.matches) $('builder').scrollIntoView({block: 'start'});
   }
@@ -61,6 +86,7 @@
     if (!data) return;
     rewards = data;
     $('total-xp').textContent = `${data.total_xp} XP`;
+    $('nav-xp').textContent = `${data.total_xp} XP`;
     $('quest-xp').textContent = `${data.total_xp} total XP · ${data.unique_gps_locations} unique GPS discoveries`;
     $('rewards-status').textContent = `${data.unique_gps_locations} unique GPS discoveries · ${data.achievements.filter(item => item.unlocked).length} / ${data.achievements.length} achievements unlocked`;
     const list = $('achievement-list'); list.replaceChildren();
@@ -317,18 +343,18 @@
       controls.append(label, button('Show on map', () => focusStop(stop)));
       content.append(controls, sourceDetails(feature)); card.append(content); list.append(card);
     }
-    if (changed || focus || openWalking) editingQuest = false;
+    if (changed || focus || openWalking) { editingQuest = false; activity = 'explore'; }
     arrangeQuest();
     $('welcome').hidden = true;
     drawWalking();
     if (fit) fitResults();
     if (focus) {
+      $('adventure-section').scrollTop = 0;
       document.querySelector('.explore-layout').scrollIntoView({block: 'start'});
       $('adventure-heading').focus({preventScroll: true});
     } else {
       $('adventure-section').scrollTop = journeyScroll;
-      // Keep browser focus/scroll anchoring inside the desktop workspace after a save.
-      if (!mobileLayout.matches && !editingQuest) document.querySelector('.explore-layout').scrollIntoView({block: 'start'});
+      // Saving a visit must not scroll the page or move the visible map.
     }
     if (changed || openWalking) void loadWalking(adventure.id, geometryKey);
   }
@@ -404,9 +430,6 @@
     $('map-route-metrics').textContent = $('distance-summary').textContent;
     $('map-route-status').textContent = state.walkingLoading || state.walkingDetail ? $('walking-status').textContent : visible ? 'Times exclude visits; access and entrances are not verified.' : 'Straight-line sequence, not walking directions.';
     $('map-route-warning').textContent = route ? route.warnings.join(' ') : '';
-    $('map-route-toggle').hidden = !route;
-    $('map-route-toggle').disabled = $('walking-route').disabled;
-    $('map-route-toggle').textContent = $('walking-route').textContent;
     if (!visible) return;
     const points = route.route.coordinates, indices = route.way_points;
     const stops = state.adventure.stops;
@@ -530,7 +553,7 @@
       else {
         card.append(node('p', `${labels[feature.properties.category]}${feature.properties.distance_m !== null ? ' · ' + metres(feature.properties.distance_m) + ' from start' : ''}`));
         card.append(button('Use as starting point', () => {
-          const [lng, lat] = feature.geometry.coordinates; chooseStart(lat, lng, feature.properties.name);
+          const [lng, lat] = feature.geometry.coordinates; chooseStart(lat, lng, feature.properties.name); editQuest();
         }));
       }
       card.append(sourceDetails(feature)); $('spatial-list').append(card);
@@ -566,6 +589,14 @@
     });
     adventureLayer = L.featureGroup().addTo(map); spatialLayer = L.featureGroup().addTo(map); walkingLayer = L.featureGroup().addTo(map);
     live = window.DublinQuestLive.create({map, api, run, renderAdventure, refreshSaved, showRewards, tell, isBusy: () => state.busy});
+    document.querySelectorAll('[data-activity]').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault(); showActivity(link.dataset.activity);
+    }));
+    $('journey-link').addEventListener('click', event => {
+      event.preventDefault(); editingQuest = false; showActivity('explore');
+      $('journey-details').open = true;
+    });
+    $('tools-edit').addEventListener('click', editQuest);
     $('refresh-rewards').addEventListener('click', () => run('Loading rewards…', refreshRewards));
     L.control.scale({imperial: false}).addTo(map);
     map.on('click', event => {
@@ -594,8 +625,7 @@
     document.querySelectorAll('[data-edit-quest]').forEach(link => link.addEventListener('click', event => { event.preventDefault(); editQuest(); }));
     $('return-quest').addEventListener('click', () => renderAdventure(state.adventure, true, true));
     $('apply-regenerate').addEventListener('click', () => $('regenerate').click());
-    $('quest-data').addEventListener('click', () => { editQuest(); document.querySelector('.spatial-tools').open = true; document.querySelector('.spatial-tools').scrollIntoView({block: 'nearest'}); });
-    $('map-route-toggle').addEventListener('click', () => $('walking-route').click());
+    $('quest-data').addEventListener('click', () => showActivity('spatial'));
     $('open-journey').addEventListener('click', () => { $('journey-details').open = true; $('journey-details').scrollIntoView({block: 'start'}); });
     mobileLayout.addEventListener('change', () => { $('journey-details').open = !mobileLayout.matches; arrangeQuest(); });
     // Standalone mode, orientation changes and mobile browser chrome can resize
@@ -653,7 +683,7 @@
         for (const [key, entry] of walkingCache) { if (entry.id === state.adventure.id) walkingCache.delete(key); }
         state.adventure = null; clearWalking(); state.geometryKey = null; adventureLayer.clearLayers(); stopMarkers.clear(); $('adventure-section').hidden = true; $('welcome').hidden = false; $('journey-link').hidden = true; arrangeQuest();
         live.render(null);
-        tell('Adventure deleted. Your imported places and parks are unchanged.'); await refreshSaved(); $('saved-heading').scrollIntoView({block: 'center'});
+        tell('Adventure deleted. Your imported places and parks are unchanged.'); await refreshSaved(); showActivity('saved');
       });
     });
     $('nearby').addEventListener('click', () => run('Searching nearby places…', async () => {
@@ -676,6 +706,7 @@
         tell(data.count ? `Choose a park to find places within its boundary.${data.count > 20 ? ' Showing the first 20; refine your search.' : ''}` : 'No matching parks. Try a shorter name.');
       });
     });
+    arrangeQuest();
     run('Preparing your guest session…', async () => {
       state.csrf = (await api('/api/session/')).csrfToken;
       await refreshRewards();

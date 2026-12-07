@@ -91,3 +91,15 @@ The Compose setup uses loopback HTTP. `DEBUG=False`, non-root Gunicorn, explicit
 ## Relationship to the module
 
 GeoDjango models/migrations, projected spatial queries, management-command loading, DRF serializers/views/URLs, Leaflet/GeoJSON and Compose/PostGIS/pgAdmin follow the course patterns. See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) and [API.md](API.md) for implementation details. Database-backed guest ownership, explicit anonymous CSRF enforcement and idempotent import ledgers complete the application's requirements. WhiteNoise and the ORS pedestrian overlay are small additions beyond the core lab setup; neither replaces the taught spatial database work.
+
+
+## Frontend activity layout
+
+The existing template and vanilla JavaScript expose four activities: Explore,
+Saved quests, Discoveries and Spatial tools. A small presentation variable selects
+which panel is visible; the same Leaflet instance, guest session, adventure and
+walking-route cache are reused. Desktop panels scroll beside the map. Mobile
+uses focused saved/rewards screens and moves the existing next-stop and tracking
+controls below the map, rather than creating duplicate controls or state.
+Switching away from Explore stops its geolocation watcher. These layout changes
+do not alter API contracts, selection, rewards or database models.

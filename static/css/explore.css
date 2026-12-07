@@ -936,6 +936,8 @@ button:disabled {
   background:#fff1ce;
 }
 .walking-controls {
+  /* Contain the absolutely positioned screen-reader status within this panel. */
+  position:relative;
   font-size:.82rem;
   line-height:1.65;
 }
@@ -1369,4 +1371,155 @@ body {
   /* Prevent iOS focus zoom without disabling pinch-to-zoom accessibility. */
   input.form-control,select.form-select { font-size:16px; }
   .offline-card { margin:16px; padding:24px; }
+}
+
+/* Activity workspace: one contextual panel, one persistent map. The same DOM
+   controls move between mobile and desktop slots; no duplicate quest state. */
+.site-header { padding:12px 24px; gap:16px; }
+.site-header nav { gap:6px; }
+.site-header nav a,.site-header #pwa-install { padding:10px 12px; border-radius:8px; min-height:44px; }
+.site-header nav a[aria-current="page"] { background:#2b5748; color:#fff; }
+.nav-xp { font-size:.72rem; color:#e4c8a4; margin-left:4px; white-space:nowrap; }
+.page-shell { max-width:1800px; padding:16px 24px; }
+.feedback { padding:9px 14px; min-height:40px; margin-bottom:12px; font-size:.85rem; }
+.explore-layout,.quest-active .explore-layout {
+  grid-template-columns:minmax(320px,390px) minmax(0,1fr);
+  height:calc(100dvh - 146px); min-height:560px; gap:16px;
+  scroll-margin-top:12px;
+}
+.explore-layout > :is(#builder,#adventure-section,#saved-section,#rewards-panel,#spatial-tools) {
+  grid-column:1; grid-row:1; height:100%; min-width:0; min-height:0;
+  overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
+  overflow-anchor:none; padding:20px; margin:0;
+}
+.panel { border-radius:12px; box-shadow:none; }
+.map-and-results,.quest-active .map-and-results { grid-column:2; grid-row:1; height:100%; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.map-frame,.quest-active .map-frame { display:flex; flex-direction:column; flex:1; min-height:0; }
+#map,.quest-active #map { flex:1; height:auto; min-height:260px; }
+.map-heading { padding:10px 14px; font-size:.85rem; }
+.map-caption { padding:7px 14px; }
+.map-welcome { font-size:.85rem; color:var(--muted); margin:0; }
+.map-route-summary,.quest-active .map-route-summary { padding:10px 14px; background:#fff; }
+.map-route-summary .routing-attribution { display:inline; margin-right:12px; }
+#walking-route { min-height:44px; padding:4px 0; }
+#spatial-section,.quest-active #spatial-section { max-height:35%; overflow-y:auto; flex-shrink:0; padding:16px; }
+#spatial-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.builder-panel h2 { font-size:1.55rem; margin-bottom:22px; }
+.builder-step { margin:20px 0 12px; gap:10px; }
+.builder-step span { width:26px; height:26px; border-radius:50%; font-size:.65rem; background:#edf2eb; }
+.form-label { font-size:.85rem; }
+.hint { line-height:1.5; }
+.popular-starts .d-grid { display:flex!important; flex-wrap:wrap; gap:6px!important; }
+.popular-starts .search-choice { width:auto; flex:1 1 130px; font-size:.8rem; border:1px solid var(--line); border-radius:8px; padding:9px 10px; text-align:left; }
+.popular-starts .hint { margin:8px 0 0; font-size:.7rem; }
+.category-option { border-radius:8px; font-size:.84rem; padding:10px 8px; }
+.category-options { gap:8px; }
+.start-summary { padding:12px; border-radius:8px; }
+.quest-header,.quest-active .quest-header { padding:18px; margin-bottom:14px; border-radius:10px; }
+.quest-header h2,.quest-active .quest-header h2 { font-size:1.45rem; }
+.quest-facts { margin:12px 0; gap:8px; }
+.quest-facts > span:not(:first-child) { padding-left:8px; }
+/* Distance remains visible in the persistent map summary rather than twice. */
+.quest-facts #distance-summary { display:none; }
+.quest-xp { margin:8px 0; font-size:.78rem; }
+.progress-disclaimer { font-size:.7rem; }
+.journey-toolbar { margin-bottom:12px; }
+.journey-heading > span { display:none; }
+.next-discovery,.quest-active .next-discovery { padding:14px; margin-bottom:14px; gap:10px; border-radius:10px; background:#fff9f0; }
+.next-discovery h3 { font-size:1rem; }
+.next-discovery .hint { font-size:.75rem; }
+.next-actions { flex-direction:row; flex-wrap:wrap; }
+.next-discovery .next-actions .btn { width:auto; flex:1; }
+.stop-card { border-radius:10px; padding:14px 12px; gap:10px; }
+.stop-card h3 { font-size:1rem; }
+.stop-card p { font-size:.8rem; line-height:1.5; }
+.stop-card:not(:last-child)::after { display:none; }
+.stop-card.next-stop { box-shadow:none; border-color:#ae5b32; }
+.stop-state { font-size:.68rem; }
+.stop-number { width:28px; height:28px; font-size:.8rem; }
+.stop-card .stop-controls { gap:6px; align-items:center; }
+.stop-card .visit-toggle { padding:6px 8px; font-size:.8rem; }
+.source-note,.stop-card details { font-size:.75rem; }
+.adventure-actions { border-top:1px solid var(--line); padding-top:14px; gap:8px; }
+.adventure-actions .danger { margin-left:auto; }
+.route-information { margin-top:16px; margin-bottom:0; padding-bottom:0; border:0; }
+.route-information .notice { padding:10px; font-size:.75rem; }
+.route-information #sequence-notice,#walking-metrics { display:none; }
+.route-information .walking-controls button { font-size:.8rem; }
+.route-information details { font-size:.75rem; }
+.live-adventure { border:1px solid var(--line); border-radius:10px; margin-bottom:14px; padding:12px; }
+.live-heading h3 { font-size:.95rem; }
+.live-heading span { font-size:.75rem; }
+.live-adventure p { font-size:.78rem; }
+.live-actions { gap:4px 10px; margin-top:8px; }
+.live-actions .btn { font-size:.8rem; }
+#live-check-in { width:100%; }
+.live-adventure details { font-size:.72rem; }
+.rewards-panel .xp-total { display:block; font-size:2.4rem; letter-spacing:-.05em; margin:14px 0; color:var(--ink); }
+.achievement-list { grid-template-columns:1fr; margin-top:18px; }
+.achievement-card { border-radius:10px; padding:14px; }
+.achievement-card p { color:var(--muted); }
+.saved-panel .section-top { align-items:start; gap:12px; }
+.saved-panel .section-top h2 { font-size:1.35rem; }
+.saved-panel #refresh-saved { font-size:.75rem; padding:6px 10px; }
+.saved-list { grid-template-columns:1fr; gap:12px; }
+.saved-card { padding:14px; border-radius:10px; }
+.saved-card p { font-size:.8rem; }
+.spatial-tools { border-top:1px solid var(--line); }
+#about-data { margin:18px 0 0; padding:12px 0; border-top:1px solid var(--line); }
+#about-data summary { font-weight:600; font-size:.8rem; }
+#about-data p { max-width:1000px; font-size:.75rem; }
+#about-data h2 { margin-top:12px; font-size:1rem; }
+#about-data .footer-brand { margin:8px 0 0; font-size:.7rem; }
+.quest-nav { display:none; }
+@media (min-width:701px) and (max-width:1000px) {
+  .site-header { padding:12px 16px; flex-wrap:wrap; gap:8px; }
+  .site-header nav { flex:1; justify-content:flex-end; font-size:.78rem; }
+  .site-header nav a,.site-header #pwa-install { padding:8px; }
+  .page-shell { padding:12px 16px; }
+  .explore-layout,.quest-active .explore-layout { grid-template-columns:310px minmax(0,1fr); gap:12px; height:calc(100dvh - 160px); }
+}
+@media (max-width:700px) {
+  .site-header { padding:10px 12px 6px; gap:6px; align-items:center; }
+  .site-header .brand { font-size:1.3rem; }
+  .brand-icon { width:30px; height:30px; border-radius:8px; }
+  .site-header nav { width:100%; gap:2px; display:flex; flex-wrap:wrap; font-size:.75rem; }
+  .site-header nav a,.site-header #pwa-install { padding:8px; flex:1 1 auto; text-align:center; }
+  .site-header #pwa-install { flex:0 1 auto; }
+  .nav-xp { display:none; }
+  .page-shell { padding:10px; }
+  .feedback { font-size:.78rem; padding:8px 10px; }
+  .quest-nav { display:flex; gap:8px; margin:0 0 10px; }
+  .quest-nav a { flex:1; padding:8px; font-size:.78rem; min-height:44px; text-align:center; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  body:not([data-view="explore"]) .quest-nav { display:none; }
+  .explore-layout,.quest-active .explore-layout { display:flex; flex-direction:column; gap:12px; height:auto; min-height:0; }
+  .explore-layout > :is(#builder,#adventure-section,#saved-section,#rewards-panel,#spatial-tools),.quest-active #builder,.quest-active #adventure-section { height:auto; overflow:visible; padding:16px; scrollbar-gutter:auto; width:100%; }
+  .map-and-results,.quest-active .map-and-results { width:100%; height:auto; order:1; gap:10px; }
+  #builder,.quest-active #builder { order:0; }
+  #adventure-section,.quest-active #adventure-section { order:2; }
+  #saved-section,#rewards-panel,#spatial-tools { order:0; }
+  body[data-view="saved"] .map-and-results,body[data-view="discoveries"] .map-and-results { display:none; }
+  #map,.quest-active #map { height:clamp(320px,42dvh,430px); flex:auto; }
+  .map-frame,.quest-active .map-frame { flex:auto; }
+  #mobile-next-slot { order:1; }
+  #mobile-live-slot { order:2; }
+  #spatial-section,.quest-active #spatial-section { order:3; max-height:none; }
+  #welcome { order:4; }
+  .map-caption { font-size:.65rem; padding:6px 10px; }
+  .map-note { display:none; }
+  #map-route-summary { font-size:.78rem; padding:8px 10px; }
+  #map-route-status { font-size:.72rem; }
+  #mobile-next-slot .next-discovery { margin:0; }
+  #mobile-next-slot .next-actions { display:grid; grid-template-columns:1fr 1fr; }
+  #mobile-next-slot #next-map { width:100%; }
+  #mobile-next-slot #quick-visit { grid-column:1 / -1; }
+  #mobile-live-slot .live-adventure { margin:0; }
+  .quest-header .quest-facts { font-size:.75rem; }
+  #about-data { margin-top:16px; }
+}
+@media (max-width:700px) {
+  .site-header { position:relative; }
+  .site-header #pwa-install { position:absolute; top:6px; right:10px; font-size:.72rem; }
+  .site-header nav { flex-wrap:nowrap; }
+  .site-header nav a { padding:8px 4px; }
 }

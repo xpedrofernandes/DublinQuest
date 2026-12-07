@@ -15,7 +15,7 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 
 ## Generate your first adventure
 
-1. Search for **Thomas Moore** under “Find a starting place”. Choose the imported
+1. In **Explore**, search for **Thomas Moore** under “Find a starting place”. Choose the imported
    statue near College Green/Trinity. The selected coordinates should be around
    `53.34517, -6.25892`. This is a statue location, not a verified campus entrance.
    Alternatively, click the map: the brown **S** marker identifies the new start.
@@ -38,8 +38,7 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 
 ## Saving, progress and editing
 
-- Adventures save automatically when generated. Check the saved-adventure card
-  below the map/results. Reload the page, then select **Open adventure**: its
+- Adventures save automatically when generated. Open **Saved quests** in the main navigation. Reload the page, then select **Open adventure**: its
   stops and progress should reappear. The initial page does not automatically
   choose one of your saved adventures.
 - Check **Mark visited** on the first stop. Expect **1 of 5 / 20%**. Reload and reopen
@@ -60,8 +59,9 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 
 ## Demonstrate all three spatial operations
 
-These controls work independently of adventure generation. Select a starting
-point first for the radius searches. Results are a separate map layer and list;
+Open **Spatial tools** in the main navigation. These controls work independently
+of adventure generation. Use **Choose start & filters** to select a start, radius
+and categories in the builder, then return to Spatial tools. Results are a separate map layer and list;
 **Clear layer** removes them without deleting the adventure.
 
 | Control | What to check | Backend operation |
@@ -380,8 +380,8 @@ reconnection, worker updates and viewport changes. They do not prove physical
 Android/iOS installation, native standalone behavior, live tile imagery, provider
 availability, mobile battery performance or a deployed HTTPS trust boundary.
 
-Verified locally on 7 December 2026: all 73 Django/PostGIS tests and the three
-browser suites above passed. Chrome reported no manifest or installability errors.
+The PWA milestone passed 73 Django/PostGIS tests and the three browser suites
+above on 7 December 2026; the later full regression results are recorded below. Chrome reported no manifest or installability errors.
 The focused workspace suite uses reduced motion to measure settled map geometry;
 the main browser suite retains normal motion. Desktop, tablet, mobile and landscape
 checks passed with mocked tiles/routing. This Chrome build could not emulate
@@ -532,7 +532,7 @@ manual checks.
 Apply the normal migrations before running the new code. This release adds
 `adventures/0002_guest_rewards`, without changing the snapshots or spatial schema.
 
-1. In a fresh test browser session, open **Your discoveries**. Expect 0 XP and
+1. In a fresh test browser session, open **Discoveries** in the main navigation. Expect 0 XP and
    four locked cards, with visible progress/targets. A second guest must see its
    own zero totals rather than another guest's rewards.
 2. Create a five-stop quest and manually mark/undo a stop. Its quest progress
@@ -556,7 +556,7 @@ Apply the normal migrations before running the new code. This release adds
    if you want to earn its GPS reward through the interface.
 7. Refresh/reopen and verify totals, cards and achievements persist in the same
    guest session. Clear/block location permission and verify manual progress still
-   works. On mobile, check the collapsible achievement cards, readable progress
+   works. On mobile, check the dedicated achievement screen, readable progress
    and large visit controls. Rewards API errors must not block quest creation;
    Refresh rewards retries the read. No private reward response enters Cache Storage.
 
@@ -597,3 +597,42 @@ container/database were removed after testing. Original development quests and
 timestamps retained their pre-migration digest, with no test rewards left there.
 This verifies the feature locally, not a new Render release or physical-device
 standalone/GPS behavior.
+
+
+## Activity navigation and map-first layout
+
+- Use **Explore**, **Saved quests**, **Discoveries** and **Spatial tools** with
+  both mouse/touch and keyboard Tab/Enter. The current link is identified with
+  `aria-current`. Only the relevant side panel is displayed; navigation retains
+  the same Leaflet map and does not reload the page or request walking routes.
+- Desktop/tablet: scroll the quest journey and change progress while the map
+  stays visible. Open a saved quest, visit Discoveries, then return to Explore:
+  the active quest, progress and cached route should still be present.
+- Mobile: Saved quests and Discoveries use focused screens. Explore keeps a
+  320 px or taller map with next-stop visit/undo controls immediately below its
+  route summary; live tracking follows in the same activity. Full journey opens
+  the ordered cards. Edit quest returns to the builder without losing the save.
+- Start tracking, switch to another activity and return. Tracking must have
+  stopped; restart explicitly. No location watcher should remain hidden behind
+  another activity. Route details, provider attribution and privacy limits remain
+  available. Expand the footer for dataset attribution.
+- Verify 1440, 820, 390 and 320 px widths, plus phone landscape. Check map fit,
+  keyboard focus, touch targets, dialog confirmation and no horizontal overflow.
+
+The workspace suite now covers activity navigation, keyboard activation, focus,
+map reuse and cached-route preservation as well as scroll/progress behaviour.
+All five browser suites use the real local API, with tiles and routing mocked.
+Use a disposable populated database for GPS/reward suites: earned rewards
+intentionally survive deletion of temporary adventures.
+
+
+Redesign verification on 7 December 2026: all 94 Django/PostGIS tests and all
+five browser suites passed against the final frontend. The browser checks covered
+activity navigation, keyboard focus, map reuse, all three spatial operations,
+quest editing/progress, cached routing/fallback, GPS check-ins, rewards and PWA
+offline/update behavior. Desktop/tablet workspace height and phone/landscape
+horizontal overflow were checked. Screenshots in `/tmp/dq-workspace-*.png` and
+`/tmp/dq-rewards-*.png` were inspected with mocked tiles/routing; they are test
+captures, not evidence of live map/provider availability. Physical Android/iOS
+installation, standalone behavior and a new Render release remain manual checks.
+Original development counts and the saved-adventure checksum were unchanged.

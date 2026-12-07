@@ -182,6 +182,7 @@ def main():
                 assert page.evaluate("async url => (await fetch(url)).ok", url), url
             context.set_offline(False)
             page.get_by_role("link", name="Try again").click(); idle()
+            page.locator('[data-activity="saved"]').click()
             page.locator("#saved-list article").filter(has_text=quest["title"]).get_by_role("button", name="Open adventure").click(); idle()
             page.wait_for_selector("#walking-summary:not([hidden])")
             assert "1 of 5" in page.locator("#progress-label").inner_text()
@@ -219,6 +220,7 @@ def main():
             page.wait_for_function("navigator.serviceWorker.controller !== null")
             page.wait_for_function("async () => (await caches.keys()).length === 2")
             assert set(page.evaluate("caches.keys()")) == {"dublinquest-public-browser-update-test", "unrelated-test-cache"}
+            page.locator('[data-activity="saved"]').click()
             page.locator("#saved-list article").filter(has_text=quest["title"]).get_by_role("button", name="Open adventure").click(); idle()
             assert "1 of 5" in page.locator("#progress-label").inner_text()
             print("PASS: waiting worker, declined/accepted update, obsolete-cache cleanup and saved quest after reload", flush=True)

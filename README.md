@@ -302,9 +302,17 @@ Public GeoJSON endpoints provide place/park listings, category filters, proximit
    number with an emerald checkmark; the first unvisited stop has an orange ring
    and arrow. Cards distinguish Next stop, Upcoming and Visited. When all stops
    are marked visited, the Quest complete panel appears.
-5. Reopen a quest from Saved adventures to continue. **Edit quest** returns to the
+5. Open **Saved quests** in the main navigation to resume a quest. **Edit quest** returns to the
    builder; regeneration applies changes and resets progress after confirmation.
    You can return without applying edits, rename the quest or delete it.
+
+The main navigation separates **Explore**, **Saved quests**, **Discoveries** and
+**Spatial tools**. Desktop keeps the map beside the selected activity; mobile
+shows focused saved/rewards screens and keeps next-stop controls below the map.
+Spatial tools use the start, radius and categories chosen in the builder.
+Switching away from Explore stops live tracking; returning preserves the current
+quest and its in-page route cache. Rename and delete remain under **Journey &
+quest options**. Dataset attribution is available in the footer.
 
 For walking routes, leg colours and caching, see [Pedestrian routing](#pedestrian-routing).
 
@@ -357,7 +365,7 @@ indoor demonstration using real destination coordinates, see
 
 ## XP and achievements
 
-Open **Your discoveries** to see XP and progress towards four achievements.
+Open **Discoveries** in the main navigation to see XP and progress towards four achievements.
 Earn **10 XP once per unique attraction** through a successful GPS-assisted
 check-in. Manual marks still complete quest progress but earn no XP. The first
 quest with GPS-assisted check-ins at every stop earns a **one-time 25 XP bonus**.
@@ -418,9 +426,10 @@ duration. See [routing tests](FRONTEND_TESTING.md#walking-route-verification) an
 - [User guide and browser checks](FRONTEND_TESTING.md)
 - [Data sources, licences and import decisions](DATA_SOURCES.md)
 
-### Current application screenshots
+### Part 1 application screenshots
 
-These captures show the real application and OpenStreetMap tiles. The desktop
+These Part 1 captures predate the CA2 activity navigation, live tracking and
+achievement screens. They show real OpenStreetMap tiles. The desktop
 capture shows a pedestrian route with walking estimates; the tablet and mobile
 captures show the straight-line fallback with two stops marked visited.
 

@@ -55,6 +55,12 @@ def main():
             page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
 
         def click(selector):
+            if selector.startswith('#saved-list') or selector == '#refresh-saved':
+                page.locator('[data-activity="saved"]').click()
+            if selector in ('#nearby', '#intersections', '#park-search-form button'):
+                page.locator('[data-activity="spatial"]').click()
+            if selector in ('#rename', '#delete-adventure') and page.locator('#adventure-section').is_hidden():
+                page.locator('[data-activity="explore"]').click()
             if selector == '#regenerate' and not page.locator(selector).is_visible():
                 if not page.locator('#builder').is_visible():
                     page.locator('#map-edit').click()
@@ -235,12 +241,14 @@ def main():
             assert page.locator('#spatial-list > article').count() > 100
             assert page.locator('#spatial-heading').inner_text() == 'Nearby places'
             all_nearby_count = page.locator('#spatial-list > article').count()
+            click('#tools-edit')
             for checkbox in page.locator('[name=category]').all(): checkbox.uncheck()
             page.locator('[name=category][value=public_art]').check()
             page.locator('#radius').select_option('500')
             click('#nearby')
             assert 0 < page.locator('#spatial-list > article').count() < all_nearby_count
             assert all('Public art' in card.inner_text() for card in page.locator('#spatial-list > article').all())
+            click('#tools-edit')
             page.locator('#radius').select_option('2000')
             for checkbox in page.locator('[name=category]').all(): checkbox.check()
             assert page.locator('#spatial-section').is_hidden()  # Radius change clears stale results.
@@ -253,6 +261,7 @@ def main():
             assert 'Inside' in page.locator('#spatial-heading').inner_text()
             assert page.locator('#spatial-list > article').count() > 0
 
+            click('#tools-edit')
             # Empty and error feedback keep the current saved adventure intact.
             page.locator('#place-search').fill('zzzznotarealplace')
             click('#place-search-form button')
@@ -269,6 +278,7 @@ def main():
             assert page.locator('#feedback').evaluate('(element) => element.classList.contains("error")')
             page.locator('#adventure-title').fill('Browser test — temporary')
             click('#refresh-saved')
+            page.locator('[data-activity="explore"]').click()
 
             # Responsive layouts have no horizontal page overflow.
             for width, height, name in [(1440, 1050, 'desktop'), (820, 1180, 'tablet'), (390, 844, 'mobile')]:
