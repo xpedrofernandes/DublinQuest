@@ -9,7 +9,7 @@ import os
 import base64
 
 from playwright.sync_api import sync_playwright
-from ui import itinerary, follow, route_info, walking_ready, edit
+from ui import planning, itinerary, follow, route_info, walking_ready, edit
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -69,10 +69,12 @@ def main():
                 if not page.locator('#builder').is_visible():
                     edit(page)
                 selector = '#apply-regenerate'
+            if selector in ('#generate', '#apply-regenerate'): planning(page, 3)
             page.locator(selector).click()
             idle()
 
         def search_start():
+            planning(page, 1)
             page.locator('#place-search').fill('Thomas Moore')
             click('#place-search-form button')
             page.wait_for_selector('#search-results button')
@@ -99,18 +101,21 @@ def main():
                 assert name in page.locator('#start-label').inner_text()
                 assert f'{lat:.5f}' in page.locator('#start-label').inner_text()
                 assert f'{lng:.5f}' in page.locator('#start-label').inner_text()
+            planning(page, 1)
             page.locator('#place-search').fill('Thomas Moo')
             page.wait_for_selector('#search-results button')
             page.locator('#place-search').press('ArrowDown')
             assert page.locator('#place-search').get_attribute('aria-activedescendant')
             page.locator('#place-search').press('Escape')
             assert page.locator('#search-results button').count() == 0
+            planning(page, 1)
             page.locator('#place-search').fill('Thomas Moor')
             page.wait_for_selector('#search-results button')
             page.locator('#place-search').press('ArrowDown')
             page.locator('#place-search').press('Enter')
             assert 'Thomas Moore' in page.locator('#start-label').inner_text()
             search_start()
+            planning(page, 3)
             page.locator('#adventure-title').fill('Browser test — temporary')
             with page.expect_response(lambda response: response.url.endswith('/api/adventures/') and response.request.method == 'POST') as generation:
                 click('#generate')
@@ -256,6 +261,7 @@ def main():
 
             click('#edit-quest')
             assert page.locator('#builder').is_visible()
+            planning(page, 2)
             page.locator('#stop-count').fill('4')
             click('#return-quest')
             assert page.locator('#builder').is_hidden()
@@ -267,14 +273,18 @@ def main():
             assert page.locator('#spatial-heading').inner_text() == 'Nearby places'
             all_nearby_count = page.locator('#spatial-list > article').count()
             click('#tools-edit')
+            planning(page, 2)
             for checkbox in page.locator('[name=category]').all(): checkbox.uncheck()
             page.locator('[name=category][value=public_art]').check()
+            planning(page, 2)
             page.locator('#radius').select_option('500')
             click('#nearby')
             assert 0 < page.locator('#spatial-list > article').count() < all_nearby_count
             assert all('Public art' in card.inner_text() for card in page.locator('#spatial-list > article').all())
             click('#tools-edit')
+            planning(page, 2)
             page.locator('#radius').select_option('2000')
+            planning(page, 2)
             for checkbox in page.locator('[name=category]').all(): checkbox.check()
             assert page.locator('#spatial-section').is_hidden()  # Radius change clears stale results.
             click('#intersections')
@@ -288,19 +298,24 @@ def main():
 
             click('#tools-edit')
             # Empty and error feedback keep the current saved adventure intact.
+            planning(page, 1)
             page.locator('#place-search').fill('zzzznotarealplace')
             click('#place-search-form button')
             page.wait_for_function("document.querySelector('#search-status').textContent.includes('No imported matches')")
             assert 'No matching places' in page.locator('#feedback').inner_text()
+            planning(page, 2)
             for checkbox in page.locator('[name=category]').all(): checkbox.uncheck()
-            click('#generate')
+            page.locator('#planning-next').click()
             assert 'at least one category' in page.locator('#feedback').inner_text()
+            planning(page, 2)
             for checkbox in page.locator('[name=category]').all(): checkbox.check()
             # Force a demonstrated API validation error without changing backend rules.
+            planning(page, 3)
             page.locator('#adventure-title').evaluate('(element) => element.value = "X".repeat(121)')
             page.locator('#adventure-form').evaluate('(form) => form.dispatchEvent(new Event("submit", {cancelable:true}))')
             idle()
             assert page.locator('#feedback').evaluate('(element) => element.classList.contains("error")')
+            planning(page, 3)
             page.locator('#adventure-title').fill('Browser test — temporary')
             click('#refresh-saved')
             page.locator('[data-activity="explore"]').click()
@@ -324,6 +339,7 @@ def main():
 
             # Regenerate with changed settings, preserving UUID and clearing visits.
             routing_mode['available'] = False
+            planning(page, 2)
             page.locator('#stop-count').fill('3')
             page.once('dialog', lambda dialog: dialog.accept())
             click('#regenerate')

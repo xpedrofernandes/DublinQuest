@@ -13,6 +13,7 @@
   const walkingCache = new Map();
   const stopMarkers = new Map();
   const mobileLayout = window.matchMedia('(max-width: 700px)');
+  let planningStep = 1;
   let editingQuest = false, lastQuickStop = null, pendingQuestFocus = null;
   let activity = 'explore';
   let journeyView = 'follow', mobileView = 'split';
@@ -41,7 +42,8 @@
       if (link.dataset.activity === activity) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    for (const id of ['return-quest', 'edit-explanation', 'apply-regenerate']) $(id).hidden = !active;
+    for (const id of ['return-quest', 'edit-explanation']) $(id).hidden = !active;
+    $('apply-regenerate').hidden = !active || planningStep !== 3;
     $('map-edit').hidden = !active;
     $('map-route-summary').hidden = !active || !exploring || editingQuest;
     $('quest-guidance').hidden = !exploring || editingQuest || !active || journeyView !== 'follow';
@@ -76,6 +78,7 @@
   }
   function editQuest() {
     live?.stop();
+    showPlanningStep(1, false);
     editingQuest = true; showActivity('explore', false);
     mobileView = 'details'; arrangeQuest();
     document.querySelector('.builder-scroll').scrollTop = 0;
@@ -103,6 +106,7 @@
     $('adventure-progress').value = 0; $('route-details').open = false;
     editingQuest = false; activity = 'explore'; journeyView = 'follow';
     mobileView = mobileLayout.matches ? 'details' : 'split';
+    showPlanningStep(1, false);
     syncPlanningMode(); arrangeQuest(); drawWalking(); updateStartControls();
     map.setView([53.3498, -6.2603], 13);
     document.querySelector('.builder-scroll').scrollTop = 0;
@@ -220,7 +224,55 @@
       if (pendingQuestFocus) { pendingQuestFocus.focus({preventScroll: true}); pendingQuestFocus = null; }
     }
   }
+  // Steps share the original form/state: moving back never resets the choices.
+  function showPlanningStep(step, focus = true) {
+    planningStep = step;
+    $('builder').dataset.step = step;
+    for (let number = 1; number <= 3; number++) {
+      $(`planning-step-${number}`).hidden = number !== step;
+      const item = $('planning-steps').children[number - 1];
+      if (number === step) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    }
+    $('planning-back').hidden = step === 1;
+    $('planning-next').hidden = step === 3;
+    $('generate').hidden = step !== 3;
+    $('apply-regenerate').hidden = step !== 3 || !state.adventure;
+    if (step === 3) {
+      const time = $('planning-mode').value === 'time';
+      const summary = {
+        Start: state.start?.name || 'No location selected',
+        Discoveries: categories().map(category => labels[category]).join(', '),
+        'Explore by': time ? `${$('time-budget').value} minutes` : `${metres(Number($('radius').value))} radius`,
+        Stops: `Up to ${$('stop-count').value}`
+      };
+      $('planning-summary').replaceChildren();
+      for (const [label, value] of Object.entries(summary)) $('planning-summary').append(node('dt', label), node('dd', value));
+    }
+    document.querySelector('.builder-scroll').scrollTop = 0;
+    updateStartControls();
+    if (focus) $(['start-step-heading', 'discoveries-step-heading', 'build-step-heading'][step - 1]).focus({preventScroll: true});
+  }
+  function validatePlanning() {
+    if (!state.start) {
+      showPlanningStep(1); tell('Choose a starting point using the map or place search.', true); return false;
+    }
+    if (!categories().length) {
+      showPlanningStep(2); tell('Choose at least one category.', true); return false;
+    }
+    if (!$('stop-count').checkValidity()) {
+      showPlanningStep(2); $('stop-count').reportValidity(); return false;
+    }
+    return true;
+  }
+  function nextPlanningStep() {
+    if (state.busy) return;
+    if (planningStep === 1 && state.start) { closeSuggestions(); showPlanningStep(2); }
+    else if (planningStep === 2 && validatePlanning()) showPlanningStep(3);
+  }
   function updateStartControls() {
+    $('planning-next').disabled = state.busy || !state.csrf || !state.start;
+    $('planning-back').disabled = state.busy;
     for (const id of ['generate', 'nearby', 'intersections']) $(id).disabled = !state.start || !state.csrf || state.busy;
   }
   function syncPlanningMode() {
@@ -599,7 +651,7 @@
     closeSuggestions();
     chooseStart(lat, lng, feature.properties.name);
     $('search-status').textContent = 'Starting place selected.';
-    $('generate').focus();
+    $('planning-next').focus();
   }
   function highlightSuggestion(index) {
     searchIndex = index;
@@ -749,6 +801,12 @@
     });
     document.addEventListener('pointerdown', event => { if (!event.target.closest('#place-search-form,#search-results')) closeSuggestions(); });
     for (const point of popularStarts) $('popular-starts').append(button(point.name, () => { closeSuggestions(); chooseStart(point.lat, point.lng, `${point.name} · popular start`); }, 'search-choice'));
+    $('planning-next').addEventListener('click', nextPlanningStep);
+    $('planning-back').addEventListener('click', () => showPlanningStep(planningStep - 1));
+    // Native validation must reveal a field before the browser tries to focus it.
+    $('adventure-form').addEventListener('invalid', event => {
+      showPlanningStep(event.target.closest('section').id === 'planning-step-2' ? 2 : 3, false);
+    }, true);
     $('back-to-planning').addEventListener('click', backToPlanning);
     $('edit-quest').addEventListener('click', editQuest);
     $('map-edit').addEventListener('click', editQuest);
@@ -775,6 +833,8 @@
     $('clear-spatial').addEventListener('click', clearSpatial);
     $('adventure-form').addEventListener('submit', event => {
       event.preventDefault();
+      if (planningStep !== 3) { nextPlanningStep(); return; }
+      if (!validatePlanning()) return;
       // Capture values before the loading state temporarily disables inputs.
       let values; try { values = criteria(); } catch (error) { tell(error.message, true); return; }
       run('Finding your next Dublin discoveries…', async () => {
@@ -793,6 +853,7 @@
     });
     $('regenerate').addEventListener('click', () => {
       if (!state.adventure) return;
+      if (!validatePlanning()) return;
       if (!window.confirm('Replace the stops using the current builder settings? This resets all visited progress.')) return;
       let values; try { values = criteria(); } catch (error) { tell(error.message, true); return; }
       run('Regenerating your adventure…', async () => {

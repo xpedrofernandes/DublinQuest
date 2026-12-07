@@ -6,7 +6,7 @@ Saved quest assertions use the real session-owned Django API.
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import edit, itinerary, follow, walking_ready
+from ui import planning, edit, itinerary, follow, walking_ready
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8001').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -48,10 +48,15 @@ def main():
                 assert page.locator('#apply-regenerate').is_hidden()
                 assert page.locator('#generate').is_disabled()
                 assert len(mutations)==before,'Back navigation must not mutate saved quests'
-            def generate(title):
+            def generate(title, planning_mode='distance'):
+                planning(page, 1)
                 page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
+                planning(page, 2)
+                page.locator('#planning-mode').select_option(planning_mode)
+                planning(page, 3)
                 page.locator('#adventure-title').fill(title)
                 with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
+                    planning(page, 3)
                     page.locator('#generate').click();idle()
                 data=response.value.json();assert response.value.status==201,data
                 created.append(data['id']);return data
@@ -59,8 +64,7 @@ def main():
                 page.goto(BASE);idle()
                 for selector in ('.category-option','.category-option input','#planning-mode','#planning-mode option'):
                     assert all(e.evaluate('(e)=>getComputedStyle(e).cursor')=='pointer' for e in page.locator(selector).all())
-                page.locator('#planning-mode').select_option(mode)
-                quest=generate(f'Navigation {width}')
+                quest=generate(f'Navigation {width}', mode)
                 walking_ready(page)
                 button=page.locator('#back-to-planning')
                 assert button.is_visible()
@@ -69,6 +73,7 @@ def main():
                 before=context.request.get(BASE+f"/api/adventures/{quest['id']}/").json()
                 edit(page)
                 assert page.locator('#return-quest').is_visible()
+                planning(page, 3)
                 assert page.locator('#apply-regenerate').is_visible()
                 assert page.locator('#adventure-title').input_value()==quest['title']
                 page.locator('#return-quest').click();idle()

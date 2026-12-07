@@ -6,7 +6,7 @@ DB; no simulated controls are added to the application.
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import itinerary, follow, walking_ready
+from ui import planning, itinerary, follow, walking_ready
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -35,10 +35,12 @@ def main():
                 return top && (element.contains(top)||top.contains(element));
             }'''), (selector,page.viewport_size,page.locator(selector).bounding_box(),page.evaluate('document.elementFromPoint(innerWidth/2,innerHeight/2)?.outerHTML.slice(0,100)'))
         try:
-            page.goto(BASE);idle();reachable('#generate')
+            page.goto(BASE);idle();reachable('#planning-next')
             page.screenshot(path='/tmp/dq-app-initial.png')
+            planning(page, 1)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
+                planning(page, 3)
                 page.locator('#generate').click();idle()
             quest=response.value.json();walking_ready(page)
             for width,height,label in [(1440,900,'desktop'),(1366,768,'laptop'),(768,1024,'tablet'),(390,844,'mobile'),(375,667,'small-mobile'),(844,390,'landscape'),(960,600,'zoom-sized')]:

@@ -1752,3 +1752,23 @@ label[for="planning-mode"]:has(+ select:not(:disabled)) {cursor:pointer;}
 /* Keep Bootstrap's native-select chevron; background shorthand would erase it. */
 #planning-mode {border-color:var(--forest);}
 #planning-mode:not(:disabled):hover {background-color:#edf2e6;}
+
+/* The planner reveals one step at a time; the existing scroll area owns overflow. */
+.planning-steps { display:flex; gap:6px; list-style:none; padding:0; margin:18px 0; }
+.planning-steps li { flex:1; padding:8px 4px; border-bottom:3px solid var(--line); font-size:.72rem; color:var(--forest); }
+.planning-steps [aria-current="step"] { border-color:#b7502d; font-weight:700; }
+.builder-actions { display:grid; grid-template-columns:auto 1fr; gap:8px; }
+.planning-navigation { display:contents; }
+.planning-navigation:has(#planning-back[hidden]) #planning-next { grid-column:1 / -1; }
+#apply-regenerate { grid-column:1 / -1; margin-top:0 !important; }
+.builder-panel[data-step="2"] .builder-intro,
+.builder-panel[data-step="3"] .builder-intro,
+.builder-panel[data-step="2"] .builder-scroll > .eyebrow,
+.builder-panel[data-step="3"] .builder-scroll > .eyebrow { display:none; }
+.builder-panel[data-step="2"] #builder-title,
+.builder-panel[data-step="3"] #builder-title { font-size:1.4rem; margin-bottom:8px; }
+.builder-panel[data-step] .builder-step { margin:12px 0; }
+.planning-summary { padding:14px; background:var(--paper); border:1px solid var(--line); border-radius:12px; }
+.planning-summary dt { font-size:.75rem; color:var(--forest); }
+.planning-summary dd { margin:2px 0 12px; overflow-wrap:anywhere; }
+.planning-summary dd:last-child { margin-bottom:0; }

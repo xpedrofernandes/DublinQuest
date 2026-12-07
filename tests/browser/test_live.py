@@ -7,7 +7,7 @@ import base64
 import os
 
 from playwright.sync_api import sync_playwright
-from ui import itinerary, follow, edit
+from ui import planning, itinerary, follow, edit
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -68,9 +68,12 @@ def main():
             page.goto(BASE); idle()
             page.evaluate('navigator.serviceWorker.ready')
             page.wait_for_function('navigator.serviceWorker.controller !== null')
+            planning(page, 1)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
+            planning(page, 3)
             page.locator('#adventure-title').fill('Live GPS browser test — temporary')
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
+                planning(page, 3)
                 page.locator('#generate').click(); idle()
             quest = response.value.json(); created.append(quest['id'])
             assert len(quest['stops']) == 5
@@ -211,6 +214,7 @@ def main():
             edit(page)
             assert page.evaluate('window.__gps.active.size') == 0
             page.once('dialog',lambda d:d.accept())
+            planning(page, 3)
             page.locator('#apply-regenerate').click(); idle()
             assert '0 / 5 visited' in page.locator('#live-progress').inner_text()
             assert page.locator('#live-check-in').is_disabled()

@@ -40,3 +40,14 @@ def walking_ready(page):
     # The route legend is deliberately secondary. Check successful routing state
     # without opening a different screen; suites also assert actual map geometry.
     page.wait_for_function("!document.querySelector('#walking-summary').hidden")
+
+
+def planning(page, step):
+    """Use visible Back/Continue controls, retaining real form validation."""
+    current = lambda: int(page.locator('#planning-steps [aria-current="step"]').inner_text().split(' · ')[0])
+    while current() > step:
+        page.locator('#planning-back').click()
+    while current() < step:
+        before = current()
+        page.locator('#planning-next').click()
+        assert current() == before + 1, 'Planning validation prevented the requested step'

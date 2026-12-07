@@ -5,7 +5,7 @@ FRONTEND_TESTING.md; all routing and OSM tiles are mocked, never prefetched.
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import itinerary, follow, walking_ready
+from ui import planning, itinerary, follow, walking_ready
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -45,8 +45,10 @@ def main():
                 assert page.evaluate("window.testMapElement===document.querySelector('#map')")
             assert page.locator('#nearby').is_disabled()
             page.locator('#tools-edit').click()
+            planning(page, 1)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
+                planning(page, 3)
                 page.locator('#generate').click(); idle()
             created = response.value.json()['id']
             walking_ready(page)
@@ -68,8 +70,10 @@ def main():
             assert page.locator('.leaflet-popup').is_visible()
             page.locator('.leaflet-popup-close-button').click()
             page.locator('#map-edit').click()
+            planning(page, 2)
             page.locator('#radius').select_option('1000')
             page.once('dialog',lambda d:d.accept())
+            planning(page, 3)
             page.locator('#apply-regenerate').click();idle()
             walking_ready(page)
             assert page.locator('#builder').is_hidden()

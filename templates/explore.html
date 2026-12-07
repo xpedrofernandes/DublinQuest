@@ -51,7 +51,9 @@
         <div id="park-results" class="search-results"></div>
       </section>
     <aside class="builder-panel panel" id="builder" tabindex="-1" aria-labelledby="builder-title"><div class="builder-scroll panel-scroll">
-      <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Find your Dublin.</h2><p class="builder-intro">Art around the corner. Stories along the river. A quest shaped by you.</p><p class="builder-step"><span aria-hidden="true">01</span> Choose your start</p>
+      <button id="return-quest" type="button" class="btn btn-outline-dark mb-3" hidden>Return to saved quest</button><p id="edit-explanation" class="hint" hidden>Changes apply when you regenerate or build a new quest. Return discards unapplied edits.</p><p class="eyebrow">EXPLORE DUBLIN YOUR WAY</p><h2 id="builder-title">Find your Dublin.</h2><p class="builder-intro">Art around the corner. Stories along the river. A quest shaped by you.</p><ol id="planning-steps" class="planning-steps" aria-label="Quest planning progress"><li aria-current="step">1 · Start</li><li>2 · Discoveries</li><li>3 · Build</li></ol>
+      <section id="planning-step-1" aria-labelledby="start-step-heading">
+      <h3 id="start-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">01</span> Choose your start</h3>
       <form id="place-search-form" role="search">
         <label for="place-search" class="form-label">Find a starting place</label>
         <div class="input-group"><input id="place-search" class="form-control" type="search" maxlength="100" placeholder="Type a place name…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-describedby="search-help search-status" required><button class="btn btn-outline-dark" type="submit">Search</button></div>
@@ -60,9 +62,11 @@
       <p id="search-status" class="hint" role="status" aria-live="polite"></p>
       <div id="search-results" class="search-results" role="listbox" aria-label="Imported location suggestions"></div>
       <div class="popular-starts"><p class="form-label">Popular starting points</p><div id="popular-starts" class="d-grid gap-2"></div><p class="hint">Reference locations, separate from quest destinations; not verified entrances. <a href="https://www.wikidata.org/wiki/Q258464" target="_blank" rel="noopener noreferrer">Trinity</a> · <a href="https://www.wikidata.org/wiki/Q1432605" target="_blank" rel="noopener noreferrer">St Stephen’s Green</a> · <a href="https://www.wikidata.org/wiki/Q920229" target="_blank" rel="noopener noreferrer">Temple Bar</a> (Wikidata, CC0).</p></div>
+      <div class="start-summary"><span class="mini-label">STARTING POINT</span><output id="start-label">No location selected</output><button id="clear-start" type="button" class="text-button" hidden>Clear</button></div>
+      </section>
       <form id="adventure-form">
-        <div class="start-summary"><span class="mini-label">STARTING POINT</span><output id="start-label">No location selected</output><button id="clear-start" type="button" class="text-button" hidden>Clear</button></div>
-        <p class="builder-step"><span aria-hidden="true">02</span> Pick your discoveries</p>
+        <section id="planning-step-2" aria-labelledby="discoveries-step-heading" hidden>
+        <h3 id="discoveries-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">02</span> Pick your discoveries</h3>
         <fieldset class="mb-3"><legend class="form-label">What catches your eye?</legend>
           <div class="category-options">
             <label class="category-option street_art"><input type="checkbox" name="category" value="street_art" checked> Street art</label>
@@ -74,12 +78,17 @@
         <div class="mb-3"><label for="planning-mode" class="form-label">Explore by</label><select id="planning-mode" class="form-select"><option value="distance">Distance</option><option value="time">Time</option></select></div>
         <div id="time-options" class="mb-3" hidden><label for="time-budget" class="form-label">Time available</label><select id="time-budget" class="form-select"><option value="15">15 minutes — Quick exploration</option><option value="30">30 minutes — Short adventure</option><option value="45" selected>45 minutes — Balanced adventure</option><option value="60">60 minutes — Extended exploration</option></select><p class="hint">Includes walking, estimated short visits and a planning buffer. Requires ORS; allow up to 25 seconds. Your start and stop coordinates are sent to HeiGIT.</p></div>
         <div class="row g-3 mb-3"><div id="radius-option" class="col-6"><label for="radius" class="form-label">Search radius</label><select id="radius" class="form-select"><option value="500">500 m</option><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></div><div class="col-6"><label for="stop-count" class="form-label">Number of stops</label><input id="stop-count" class="form-control" type="number" min="1" max="10" value="5" required></div></div>
-        <p class="builder-step"><span aria-hidden="true">03</span> Build your quest</p>
+        </section>
+        <section id="planning-step-3" aria-labelledby="build-step-heading" hidden>
+        <h3 id="build-step-heading" class="builder-step" tabindex="-1"><span aria-hidden="true">03</span> Build your quest</h3>
+        <dl id="planning-summary" class="planning-summary" aria-label="Your quest choices"></dl>
         <div class="mb-3"><label for="adventure-title" class="form-label">Quest name <span class="optional">(optional)</span></label><input id="adventure-title" class="form-control" maxlength="120" placeholder="My Dublin discovery"></div>
 
 <p class="hint mt-2">Automatically saved in this browser. No account needed. When available, walking routes are calculated by openrouteservice/HeiGIT using your start and stop coordinates.</p>
+        </section>
       </form>
-      </div><div class="builder-actions">        <button id="generate" class="btn btn-quest w-100" type="submit" form="adventure-form" disabled>Build my quest <span aria-hidden="true">↗</span></button>        <button id="apply-regenerate" type="button" class="btn btn-outline-dark w-100 mt-2" hidden>Regenerate this quest with edits</button></div>
+      </div><div class="builder-actions">
+        <div class="planning-navigation"><button id="planning-back" type="button" class="btn btn-outline-dark" hidden>← Back</button><button id="planning-next" type="button" class="btn btn-quest" disabled>Continue →</button></div>        <button id="generate" class="btn btn-quest w-100" type="submit" form="adventure-form" hidden disabled>Build my quest <span aria-hidden="true">↗</span></button>        <button id="apply-regenerate" type="button" class="btn btn-outline-dark w-100 mt-2" hidden>Regenerate this quest with edits</button></div>
     </aside>
       <section id="adventure-section" class="panel adventure-panel" tabindex="-1" aria-labelledby="adventure-heading" hidden>
         <button id="back-to-planning" type="button" class="text-button back-to-planning"><span aria-hidden="true">←</span> Back to planning</button>

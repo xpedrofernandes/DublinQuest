@@ -2,7 +2,7 @@
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import edit, itinerary, follow, route_info
+from ui import planning, edit, itinerary, follow, route_info
 
 BASE=os.environ.get('DQ_TEST_URL','http://localhost:8001').rstrip('/')
 CHROME=os.environ.get('DQ_CHROME','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -20,15 +20,21 @@ def main():
         def idle():page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
         try:
             page.goto(BASE); idle()
+            planning(page, 1)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
+            planning(page, 2)
             page.locator('#planning-mode').select_option('time')
             assert page.locator('#time-options').is_visible() and not page.locator('#radius-option').is_visible()
+            planning(page, 2)
             page.locator('#planning-mode').select_option('distance')
             assert page.locator('#radius-option').is_visible()
+            planning(page, 2)
             page.locator('#planning-mode').select_option('time')
+            planning(page, 2)
             page.locator('#time-budget').select_option('45'); page.locator('#stop-count').fill('4')
             page.locator('[name=category][value=park]').uncheck()
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
+                planning(page, 3)
                 page.locator('#generate').click();idle()
             quest=response.value.json();quests.append(quest['id'])
             assert response.value.status==201,quest
@@ -73,13 +79,16 @@ def main():
             page.locator('#saved-list article').filter(has_text=quest['title']).get_by_role('button',name='Open adventure').first.click();idle()
             assert not calls
             edit(page);assert page.locator('#planning-mode').input_value()=='time'
+            planning(page, 2)
             page.locator('#planning-mode').select_option('distance')
+            planning(page, 3)
             page.locator('#apply-regenerate').click();idle()
             assert page.locator('#time-breakdown').is_hidden() and page.locator('#isochrone-toggle').is_hidden()
             assert '0 of' in page.locator('#progress-label').inner_text()
             # Errors are explicit; no unverified time quest replaces the current one.
-            edit(page);page.locator('#planning-mode').select_option('time')
+            edit(page);planning(page, 2);page.locator('#planning-mode').select_option('time')
             page.route('**/api/adventures/',lambda r:r.fulfill(status=503,json={'detail':'Time planning unavailable. Choose Explore by Distance.'}) if r.request.method=='POST' else r.continue_())
+            planning(page, 3)
             page.locator('#generate').click();idle()
             assert 'Time planning unavailable' in page.locator('#feedback').inner_text()
             assert page.locator('#builder').is_visible()

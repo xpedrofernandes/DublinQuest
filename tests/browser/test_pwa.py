@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
-from ui import follow, walking_ready
+from ui import planning, follow, walking_ready
 
 BASE = os.environ.get("DQ_TEST_URL", "http://localhost:8000").rstrip("/")
 CHROME = os.environ.get("DQ_CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -140,6 +140,7 @@ def main():
             cdp.send("Emulation.setEmulatedMedia", {"features": [{"name":"prefers-reduced-motion", "value":"reduce"}]})
 
             page.get_by_role("button", name="Trinity College Dublin", exact=True).click()
+            planning(page, 3)
             page.locator("#adventure-title").fill("PWA browser test — temporary")
             with page.expect_response(lambda r: r.url.endswith("/api/adventures/") and r.request.method == "POST") as response:
                 page.locator("#generate").click(); idle()

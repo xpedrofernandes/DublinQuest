@@ -19,8 +19,11 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
    statue near College Green/Trinity. The selected coordinates should be around
    `53.34517, -6.25892`. This is a statue location, not a verified campus entrance.
    Alternatively, click the map: the brown **S** marker identifies the new start.
-2. Leave all four categories selected, choose **2 km** and **5 stops**. Give the
-   adventure a name if desired, then select **Build my quest**.
+2. Select **Continue** to open **Pick your discoveries**. Leave all four categories
+   selected, choose **Distance**, **2 km** and **5 stops**, then select **Continue**.
+   Review the summary in **Build your quest**, optionally name it, then select
+   **Build my quest**. **Back** preserves choices; no quest is created until Build.
+   Time mode instead offers a walking/visit budget and requires ORS.
 3. Expect five numbered map markers; select **Itinerary** for five cards in the same order, a radius
    overlay, a connecting line and progress **0 of 5**. With the unchanged bundled
    data and the statue origin, the sequence is Normal People, Henry Grattan
@@ -46,7 +49,8 @@ internet access to OpenStreetMap. Do not test from a `file://` copy of the HTML.
 - Mark all stops visited to see the completion message. This is a manual checklist,
   not GPS verification of a visit.
 - **Rename** changes the saved title without resetting progress.
-- Change the builder to three stops, then choose **Regenerate with form settings**.
+- Open **Edit quest**. Continue to Step 2 and choose three stops, then continue
+  to Step 3 and choose **Regenerate this quest with edits**.
   Confirm the reset. The same saved adventure now has three newly generated stops
   and zero visited progress. A deterministic algorithm can select the same places
   again when criteria are unchanged. Cancel leaves the adventure untouched.
@@ -862,3 +866,22 @@ its existing regenerate/return behaviour. Verify this on desktop and mobile,
 including leaving while walking routing is pending and reopening a cached route.
 The focused regression script is `tests/browser/test_planning_navigation.py`;
 run it with `DQ_TEST_URL` against the isolated fixture app described above.
+
+## Three-step planner checks
+
+- On a new page or after **Back to planning**, only **Choose your start** appears.
+  Continue remains disabled until a location is selected and the session is ready.
+- Continue opens **Pick your discoveries**. An empty category selection or stop
+  count outside 1–10 keeps this step open with validation feedback.
+- Step 3 summarises the start, categories, distance/time choice and maximum stops.
+  Go Back twice and forward again: choices and the optional name should remain.
+- **Edit quest** starts at Step 1 with saved values. Returning to the saved quest
+  discards unapplied changes; regeneration still requires confirmation.
+- Check keyboard focus, the current-step indicator and footer controls on desktop,
+  tablet and mobile. The map remains available through the existing Map control.
+
+Automated planner check (against the disposable `time_server.py` test server):
+
+```bash
+DQ_TEST_URL=http://localhost:8001 python tests/browser/test_planning_steps.py
+```

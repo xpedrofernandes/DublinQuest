@@ -7,7 +7,7 @@ import base64
 import os
 
 from playwright.sync_api import sync_playwright
-from ui import itinerary, follow, walking_ready, edit
+from ui import planning, itinerary, follow, walking_ready, edit
 
 BASE = os.environ.get('DQ_TEST_URL','http://localhost:8000').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -40,11 +40,15 @@ def main():
         def generate(category,title):
             if page.locator('#builder').is_hidden():
                 edit(page)
+            planning(page, 1)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
+            planning(page, 2)
             for value in ('street_art','public_art','heritage','park'):
                 page.locator(f'[name="category"][value="{value}"]').set_checked(value==category)
+            planning(page, 3)
             page.locator('#adventure-title').fill(title)
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
+                planning(page, 3)
                 page.locator('#generate').click();idle()
             quest = response.value.json();created.append(quest['id'])
             assert len(quest['stops'])==5
@@ -107,6 +111,7 @@ def main():
             # Regeneration also leaves the permanent ledger intact.
             edit(page)
             page.once('dialog',lambda d:d.accept())
+            planning(page, 3)
             page.locator('#apply-regenerate').click();idle()
             walking_ready(page)
             regenerated = quest_data(repeated)
@@ -141,6 +146,7 @@ def main():
             page.locator('[data-activity="discoveries"]').click()
             page.wait_for_function("document.querySelector('#rewards-status').textContent.includes('could not load')")
             page.locator('[data-activity="explore"]').click()
+            planning(page, 1)
             page.get_by_role('button',name='Trinity College Dublin',exact=True).click()
             assert page.locator('#generate').is_enabled()
             page.unroute('**/api/rewards/')
