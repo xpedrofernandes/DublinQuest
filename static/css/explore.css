@@ -1715,7 +1715,7 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
   #quest-overview .eyebrow { display:none; }
 }
 .next-discovery h3 #next-map { font:inherit; line-height:inherit; text-align:left; color:inherit; text-decoration:none; padding:0; min-height:44px; }
-@media (max-width:700px) {
+@media (max-width:700px), (max-height:450px) {
   #quest-overview .quest-facts { display:none; }
   #quest-overview,.quest-active #quest-overview { padding:7px 12px; }
   #quest-overview h2,.quest-active #quest-overview h2 { font-size:1.15rem; line-height:1.15; }
@@ -1742,3 +1742,9 @@ body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:no
 
 /* Keep the time estimate bounded on phones; complete details can scroll within the map summary. */
 .time-breakdown {font-size:.78rem;line-height:1.4;margin:.2rem 0;max-height:4.2em;overflow:auto;}
+
+/* Navigation back to a fresh planner stays secondary to the quest itself. */
+.back-to-planning {flex:0 0 auto;align-self:stretch;text-align:left;min-height:44px;padding:8px 14px;background:var(--paper);border:0;border-bottom:1px solid var(--line);}
+.category-option:has(input:not(:disabled)), .category-option input:not(:disabled),
+#planning-mode:not(:disabled), #planning-mode option,
+label[for="planning-mode"]:has(+ select:not(:disabled)) {cursor:pointer;}

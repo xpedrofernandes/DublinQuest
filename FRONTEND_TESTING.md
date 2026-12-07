@@ -852,3 +852,13 @@ The current desktop/mobile captures were inspected. No model/migration/dependenc
 changes were needed. The original database and four dataset snapshots were
 preserved. These local checks do not certify a new Render release or physical
 outdoor completion times.
+
+### Back to planning
+
+The secondary **← Back to planning** button above the green quest heading clears
+only the active workspace and returns to a fresh planner. It does not mutate the
+saved quest; reopen it from My Quests to restore progress. **Edit quest** retains
+its existing regenerate/return behaviour. Verify this on desktop and mobile,
+including leaving while walking routing is pending and reopening a cached route.
+The focused regression script is `tests/browser/test_planning_navigation.py`;
+run it with `DQ_TEST_URL` against the isolated fixture app described above.

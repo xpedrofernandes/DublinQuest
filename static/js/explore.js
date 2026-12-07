@@ -81,6 +81,34 @@
     document.querySelector('.builder-scroll').scrollTop = 0;
     $('builder').focus({preventScroll: true});
   }
+  function backToPlanning() {
+    if (state.busy) return;
+    // Detach the workspace only: no API mutation and no deletion of saved quests.
+    state.adventure = null; state.geometryKey = null; state.start = null;
+    live?.render(null); // Stop the watcher and remove its position/accuracy layers.
+    clearWalking(); adventureLayer.clearLayers(); stopMarkers.clear(); straightLayer = null;
+    clearSpatial(); clearRewardFeedback(); map.closePopup();
+    if (isochroneLayer) map.removeLayer(isochroneLayer);
+    isochroneLayer = null; isochroneVisible = true;
+    lastQuickStop = pendingQuestFocus = null;
+    $('adventure-form').reset(); $('place-search-form').reset(); closeSuggestions();
+    $('search-status').textContent = '';
+    $('start-label').textContent = 'No location selected'; $('clear-start').hidden = true;
+    $('stop-list').replaceChildren();
+    for (const id of ['adventure-heading', 'quest-stop-count', 'quest-xp', 'progress-label',
+      'distance-summary', 'sequence-notice', 'next-label', 'next-name', 'next-description', 'completion-detail',
+      'walking-metrics', 'walking-warning', 'walking-notice', 'walking-snapping',
+      'adventure-warnings', 'time-breakdown', 'map-route-metrics', 'map-route-status', 'map-route-warning']) $(id).textContent = '';
+    for (const id of ['next-discovery', 'quick-visit', 'quick-undo', 'completion', 'adventure-warnings', 'time-breakdown']) $(id).hidden = true;
+    $('adventure-progress').value = 0; $('route-details').open = false;
+    editingQuest = false; activity = 'explore'; journeyView = 'follow';
+    mobileView = mobileLayout.matches ? 'details' : 'split';
+    syncPlanningMode(); arrangeQuest(); drawWalking(); updateStartControls();
+    map.setView([53.3498, -6.2603], 13);
+    document.querySelector('.builder-scroll').scrollTop = 0;
+    $('builder').focus({preventScroll: true});
+    tell('Plan a new exploration. Your previous quest is still in My Quests.');
+  }
   function showMap() {
     if (['saved', 'discoveries'].includes(activity)) activity = 'explore';
     mobileView = 'map'; arrangeQuest();
@@ -721,6 +749,7 @@
     });
     document.addEventListener('pointerdown', event => { if (!event.target.closest('#place-search-form,#search-results')) closeSuggestions(); });
     for (const point of popularStarts) $('popular-starts').append(button(point.name, () => { closeSuggestions(); chooseStart(point.lat, point.lng, `${point.name} · popular start`); }, 'search-choice'));
+    $('back-to-planning').addEventListener('click', backToPlanning);
     $('edit-quest').addEventListener('click', editQuest);
     $('map-edit').addEventListener('click', editQuest);
     document.querySelectorAll('[data-edit-quest]').forEach(link => link.addEventListener('click', event => { event.preventDefault(); editQuest(); }));
