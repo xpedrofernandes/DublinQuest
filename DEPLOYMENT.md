@@ -5,6 +5,60 @@ provision services. Confirm the region, service plans and budget before creating
 resources. Public deployment must be verified using the checks below; local tests
 alone do not establish that Render's proxy or database is configured correctly.
 
+## Current release: existing Starter service
+
+The existing deployment is a paid **Starter web service**, a **Free PostgreSQL**
+database with PostGIS, and commit `62fb91e` on `ca2/live-adventure` (owner-confirmed,
+not independently inspected). Release the reviewed `ca2/time-adventures` branch
+into these same services. Do not follow the new-database provisioning steps below
+for this update. Do not reimport populated datasets or change the stable SECRET_KEY.
+
+1. Record the current successful deploy and database counts. Confirm a private,
+   retrievable backup and the Free database expiry date before proceeding. Free
+   Postgres does not provide automatic backups/recovery and expires after 30 days.
+   The current web image does not include `pg_dump`; do not assume Shell has it.
+   If no approved private backup method is available, stop here rather than
+   opening database access or creating/upgrading resources without approval.
+2. In Render Settings, set Auto-Deploy to Off before pushing. Manually push
+   `ca2/time-adventures`, then select it as the existing service's branch.
+3. Keep Dockerfile `./Dockerfile`, root `.`, the default Docker CMD, the existing
+   internal database environment and `/health/` health check. In Starter, set
+   Pre-Deploy Command to `sh scripts/cloud-release.sh`.
+4. Review the environment table below, retaining exact public HTTPS hosts/origins,
+   secure/proxy flags and the existing server-side ORS key. No new variable is
+   required. Confirm access to foot-walking Isochrones as well as Directions.
+5. Select Manual Deploy → Deploy a specific commit and use the reviewed release
+   SHA. Pre-deploy checks and migrations must pass before new traffic is served.
+   Verify the deployment logs and commit; do not treat `/health/` alone as proof
+   that the new migrations or imports exist.
+6. In the new service Shell run `python manage.py showmigrations adventures places`,
+   `python manage.py migrate --check` and the deployment checks below. Expect
+   adventures 0001–0004 applied and the existing source counts preserved. Record
+   pre/post quest and reward counts; new tables should initially be empty if this
+   is the first gamification release. Test using a separately identified demo quest.
+
+### Compatibility correction for this unpublished release
+
+Original 0003 backfilled existing quests but left a non-null `planning` column
+without a persistent SQL default. An old serving/rollback process omitted that
+column, causing new quest INSERTs to fail. The unpublished 0003 now supplies
+`db_default={}` from the moment the column is created. Migration
+`0004_planning_database_default` also installs that default on local databases
+where the original 0003 was already applied. It changes no stored values.
+Do not fake or reverse these migrations, and do not roll back to the original
+0003-only release. Rollback to the earlier live code may leave the additive schema
+in place; the default keeps its writes compatible. Reversing 0004 deliberately
+leaves the default intact. Reversing 0002/0003 would destroy reward/timing data.
+
+Local verification: 112 Django/PostGIS tests passed, including an older historical
+model INSERT. Seven Chrome suites passed with mocked provider/tiles; frontend code
+was unchanged by this compatibility fix. Isolated upgrades with all four datasets,
+a saved quest, visited stops, a session and reward rows preserved existing values;
+both a fresh 0001→0004 upgrade and repair of an original applied 0003 passed.
+Production access/backup/expiry, public HTTPS, device installation and the new
+Render release remain manual verification gates. See the final release report
+for the ordered smoke test and demonstration checklist.
+
 ## Architecture and hosting choices
 
 ```mermaid
@@ -45,7 +99,7 @@ Provider references: [Docker hosting](https://render.com/hosting/docker),
 
 ## 1. Prepare the branch and managed database
 
-1. Review and manually push the approved `ca2/cloud-readiness` branch. In Render,
+1. Review and manually push the approved `ca2/time-adventures` branch. In Render,
    connect the correct GitHub repository and select this branch. Disable automatic
    deploys initially so each database-affecting release can be reviewed.
 2. After approving the cost, create managed PostgreSQL 16 in your chosen region.
@@ -329,8 +383,9 @@ Do not print connection URLs or commit backups. Release the reviewed commit
 manually, run the pre-deploy checks/migrations, then verify health and guest flow.
 
 If new code fails, use Render's rollback to the previous successful image/commit.
-Code rollback does **not** reverse migrations, imports or restore data. This
-cloud-readiness change adds no model migrations. For later schema changes, prefer
+Code rollback does **not** reverse migrations, imports or restore data. The original
+cloud-readiness change added no model migrations; the current release includes
+adventure migrations 0002–0004. For future schema changes, prefer
 backward-compatible fixes; review migration reversibility before any reverse
 migration. Restore a backup only with explicit approval and preferably into a new
 database for validation before switching. Never use `flush`, drop tables, delete
@@ -345,7 +400,7 @@ resource limits and live deployment still require confirmation on your account.
 
 ### Time-planning release
 
-Apply migration `adventures/0003_adventure_planning` through the existing release
+Apply migrations through `adventures/0004_planning_database_default` through the existing release
 procedure before starting this version. No dataset imports are needed for an
 already populated database. `ORS_API_KEY` now also enables time planning and needs
 access to the foot-walking Isochrones and Directions services. Configure it only

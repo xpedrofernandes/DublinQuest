@@ -140,3 +140,12 @@ retain budget, visit assumptions, validated walking/total estimates, a WGS84
 isochrone and the whitelisted pedestrian response. Their existing projected
 LineString remains the straight-line sequence, and `search_area` is null rather
 than an incorrectly labelled radius. No reward, GPS, place or park records change.
+
+### Rollout/rollback database default
+
+The unpublished 0003 now retains a database-level `{}` default as well as Django's
+Python default. Migration 0004 installs the same SQL default where the original
+0003 was already applied locally, without changing rows. This allows older
+processes that omit `planning` during INSERT to create quests during deployment
+or rollback. The 0004 reverse operation deliberately keeps the default. Do not
+reverse the column/reward migrations as a routine code rollback.

@@ -21,8 +21,9 @@ class Adventure(models.Model):
     # Filled by adventure generation; NULL distinguishes an ungenerated record.
     search_area = models.PolygonField(srid=2157, spatial_index=True, null=True, blank=True, validators=[validate_geometry])
     path = models.LineStringField(srid=2157, spatial_index=True, null=True, blank=True, validators=[validate_geometry])
+    # A database default also keeps older running releases able to insert quests.
     # Empty for legacy/distance quests; immutable generation-time estimates and provider geometry.
-    planning = models.JSONField(default=dict, blank=True)
+    planning = models.JSONField(default=dict, db_default={}, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

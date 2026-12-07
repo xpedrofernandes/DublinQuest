@@ -49,3 +49,13 @@ class AdventureModelTests(TestCase):
         self.adventure.delete()
         self.assertFalse(AdventureStop.objects.exists())
         self.assertTrue(Place.objects.filter(pk=self.place.pk).exists())
+
+    def test_older_release_insert_uses_database_planning_default(self):
+        # A Python default alone does not protect an older process omitting this column.
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+        old = MigrationExecutor(connection).loader.project_state(
+            [('adventures', '0002_guest_rewards')]).apps.get_model('adventures', 'Adventure')
+        record = old.objects.create(owner_uuid=uuid.uuid4(), title='Rolling release fixture',
+            start=self.origin, categories=['heritage'])
+        self.assertEqual(Adventure.objects.get(pk=record.pk).planning, {})
