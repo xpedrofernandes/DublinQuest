@@ -208,6 +208,12 @@ and a missing configured CA file. Django adds its standard security checks. Thes
 checks inspect configuration; they cannot establish real network isolation,
 certificate behaviour or protection against a spoofed proxy header.
 
+When deploying the reviewed PWA branch, also check `/manifest.webmanifest`,
+`/service-worker.js` and `/offline/` over the public HTTPS origin. Keep the worker
+at the root URL with its no-cache response headers. A proxy/CDN must not cache
+private API or HTML responses. Follow the [PWA device and offline checklist](FRONTEND_TESTING.md#pwa-installation-and-offline-testing);
+local Chromium installability checks do not replace Android/iOS device testing.
+
 Cloud mode deliberately silences only Django's `security.W005` and
 `security.W021`: HSTS applies to this hostname, without asserting control over
 subdomains or committing it to the browser preload list. Other deployment warnings

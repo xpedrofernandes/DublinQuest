@@ -8,6 +8,7 @@ from adventures.views import AdventureViewSet
 from places.views import ParkViewSet, PlaceViewSet
 
 from .views import explore, health
+from . import pwa
 
 # Generate standard collection/detail routes plus each viewset's custom actions.
 router = DefaultRouter()
@@ -17,6 +18,9 @@ router.register("adventures", AdventureViewSet, basename="adventure")
 
 urlpatterns = [
     path("", explore, name="explore"),
+    path("manifest.webmanifest", pwa.manifest, name="pwa-manifest"),
+    path("service-worker.js", pwa.service_worker, name="pwa-worker"),
+    path("offline/", pwa.offline, name="pwa-offline"),
     path("api/", include("adventures.urls")),
     path("api/", include("places.urls")),
     path("api/", include(router.urls)),

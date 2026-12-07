@@ -556,6 +556,12 @@
     $('map-route-toggle').addEventListener('click', () => $('walking-route').click());
     $('open-journey').addEventListener('click', () => { $('journey-details').open = true; $('journey-details').scrollIntoView({block: 'start'}); });
     mobileLayout.addEventListener('change', () => { $('journey-details').open = !mobileLayout.matches; arrangeQuest(); });
+    // Standalone mode, orientation changes and mobile browser chrome can resize
+    // the map without a new quest. Recalculate tiles without changing its centre.
+    const resizeMap = () => requestAnimationFrame(() => map.invalidateSize({pan: false}));
+    if ('ResizeObserver' in window) new ResizeObserver(resizeMap).observe($('map'));
+    window.addEventListener('pageshow', resizeMap);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) resizeMap(); });
     $('journey-details').open = !mobileLayout.matches;
     $('clear-start').addEventListener('click', () => {
       state.start = null; $('start-label').textContent = 'No location selected'; $('clear-start').hidden = true; drawStart(); clearSpatial(); updateStartControls(); tell('Choose a new starting point. Saved adventures are unchanged.');

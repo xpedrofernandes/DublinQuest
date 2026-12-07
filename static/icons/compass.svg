@@ -1,0 +1,11 @@
+<!-- Original DublinQuest compass, adapted from the application's existing brand mark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#123f32"/>
+  <g fill="none" stroke="#f8f4eb" stroke-width="10">
+    <circle cx="256" cy="256" r="166"/>
+    <path d="M256 64v22m0 340v22M64 256h22m340 0h22"/>
+  </g>
+  <path d="m336 160-48 144-112 48 48-144Z" fill="#f8f4eb"/>
+  <path d="m336 160-80 96-32-48Z" fill="#b54d27"/>
+  <circle cx="256" cy="256" r="12" fill="#123f32"/>
+</svg>

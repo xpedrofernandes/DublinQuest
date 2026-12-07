@@ -3,22 +3,33 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Build a personal Dublin adventure with real public art, heritage and parks.">
   <title>DublinQuest — Explore Dublin Your Way</title>
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#123f32">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="DublinQuest">
+  <link rel="manifest" href="{% url 'pwa-manifest' %}">
+  <link rel="icon" href="{% static 'icons/icon-192.png' %}" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
   <link rel="stylesheet" href="{% static 'css/explore.css' %}">
   <script defer src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
   <script defer src="{% static 'js/explore.js' %}"></script>
+  <script defer src="{% static 'js/pwa.js' %}"></script>
 </head>
 <body>
 <a class="skip-link" href="#builder">Skip to adventure builder</a>
 <header class="site-header">
   <a class="brand" href="/" aria-label="DublinQuest home"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.2"/><path d="m21 10-3 9-7 3 3-9 7-3Z" fill="currentColor"/><path d="m16 2 0 3m0 22v3M2 16h3m22 0h3" stroke="currentColor" stroke-width="1.2"/></svg></span>Dublin<span>Quest</span></a>
-  <nav aria-label="Main navigation"><a href="#builder">Explore</a><a href="#saved-section">Saved adventures</a><a href="#about-data">About the data</a></nav>
+  <nav aria-label="Main navigation"><a href="#builder">Explore</a><a href="#saved-section">Saved adventures</a><a href="#about-data">About the data</a><button id="pwa-install" type="button" class="text-button" aria-controls="pwa-install-help" aria-expanded="false">Install app</button></nav>
 </header>
+<section class="pwa-tools" aria-label="App installation and connection">
+  <div id="pwa-install-help" class="panel pwa-help" hidden><h2 class="h5">Take DublinQuest with you</h2><p>Android Chrome: open the browser menu and choose Install app or Add to Home screen.</p><p>iPhone or iPad: in Safari, use Share → Add to Home Screen, then Add. Keep Open as Web App enabled if offered.</p><p class="hint">Installation needs HTTPS (or localhost for development). Map data, saved quests and walking routes need an internet connection.</p><button id="pwa-close-help" type="button" class="text-button">Close instructions</button></div>
+  <p id="pwa-connection" class="notice warning" role="status" aria-live="polite" hidden>You're offline. Saving progress, loading quests and walking routes need a connection. Changes aren't queued.</p>
+  <div id="pwa-update-notice" class="notice pwa-update" hidden><p id="pwa-update-status" role="status" aria-live="polite">An app update is ready. Reload when you're ready; unsaved form choices will be lost.</p><button id="pwa-update" type="button" class="btn btn-outline-dark">Update app</button></div>
+</section>
 <main class="container-fluid page-shell">
   <section class="intro" aria-labelledby="page-title"><div><p class="eyebrow">DUBLIN / A CITY WORTH DISCOVERING</p><h1 id="page-title">Dublin is your next adventure.</h1><p>Follow your curiosity through art, history and green spaces. Build a quest that feels like yours.</p></div><span class="city-tag">MADE FOR EXPLORING <span aria-hidden="true">↗</span></span></section>
   <div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Choose a starting point to begin.</div>

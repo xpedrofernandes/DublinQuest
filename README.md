@@ -35,6 +35,10 @@ The project uses real Dublin open data stored in PostgreSQL/PostGIS. Its spatial
 
 Adventures and visited stops are saved for the same browser, without requiring a visitor account.
 
+DublinQuest can also be installed as a **Progressive Web App**. It keeps the same
+map and quest controls in a standalone window, with a connection notice and a safe
+offline fallback. See [Install on your phone](#install-on-your-phone).
+
 ## Technology stack
 
 - **Backend:** Python, Django, GeoDjango and Django REST Framework
@@ -47,8 +51,9 @@ Adventures and visited stops are saved for the same browser, without requiring a
 
 The project focuses on spatial searches, interactive mapping and a complete
 exploration flow. The three spatial searches can be demonstrated independently of
-quest generation. Live GPS tracking, turn-by-turn navigation and AI are outside
-the project scope.
+quest generation. CA2 adds PWA installation first; live GPS, proximity check-ins
+and route-based discovery are later stages and are not implemented yet.
+Turn-by-turn navigation and AI remain outside the scope.
 
 ## Running locally
 
@@ -306,6 +311,26 @@ For walking routes, leg colours and caching, see [Pedestrian routing](#pedestria
 The interface uses local Leaflet 1.9.4 and Bootstrap 5.3.8 assets; no frontend build system is required. OpenStreetMap tiles need internet access. Django sends `Referrer-Policy: strict-origin-when-cross-origin` so tile requests identify the application origin without exposing page paths or query strings; normal browser tile caching is preserved. Scroll-wheel map zoom is disabled to make page scrolling easier; use the map zoom controls, keyboard or touch gestures. A place search provides an alternative to choosing a start by clicking the map.
 
 See [FRONTEND_TESTING.md](FRONTEND_TESTING.md) for the full interface walkthrough, or [API.md](API.md#manual-guide-generate-your-first-adventure) to exercise the underlying APIs directly.
+
+## Install on your phone
+
+Open the deployed **HTTPS** website in Android Chrome or iOS Safari. Use **Install
+app** in DublinQuest or your browser's installation menu; in Safari choose
+**Share → Add to Home Screen**, with **Open as Web App** enabled if offered.
+Launch the new DublinQuest icon to use the standalone interface. Real-device
+installation needs a reachable HTTPS deployment; desktop `localhost` also works
+for development, but an ordinary HTTP LAN address does not qualify.
+
+The service worker caches only selected public interface assets and a generic
+offline page. Quests, sessions, API responses, walking routes and OSM tiles are
+not stored in that cache. Reconnect to load adventures or save progress; offline
+changes are not queued. An update waits for **Update app** or for all app windows
+to close, rather than interrupting a quest. Saved progress stays on the server;
+unsaved form choices are lost on reload. Browser and installed-app storage can
+differ, so check which saved quests are visible after installation.
+
+See [PWA installation and offline testing](FRONTEND_TESTING.md#pwa-installation-and-offline-testing)
+for the manual checklist and automated tests.
 
 ## Pedestrian routing
 

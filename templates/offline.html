@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123f32">
+  <title>You're offline — DublinQuest</title>
+  <link rel="icon" href="{% static 'icons/icon-192.png' %}" type="image/png">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/explore.css' %}">
+</head>
+<body class="offline-page">
+  <main class="panel offline-card" aria-labelledby="offline-title">
+    <img src="{% static 'icons/icon-192.png' %}" width="80" height="80" alt="">
+    <p class="eyebrow">DUBLINQUEST · EXPLORE DUBLIN YOUR WAY</p>
+    <h1 id="offline-title">Your next discovery can wait.</h1>
+    <p>You're offline. Reconnect to load the map, open saved quests or save your progress.</p>
+    <p>Your saved adventures remain on the server. This page doesn't contain quest data,
+      and offline changes aren't queued.</p>
+    <a class="btn btn-quest" href="/">Try again</a>
+    <p class="hint mt-3">If your connection has returned, tap Try again to continue.</p>
+  </main>
+</body>
+</html>

@@ -1325,3 +1325,28 @@ button:disabled {
 .route-legend-item { display:inline-flex; align-items:center; gap:5px; }
 .route-legend-item i { width:18px; height:5px; border-radius:3px; flex-shrink:0; }
 .popup-visit { margin-top:6px; min-height:44px; }
+
+/* Installed apps have no browser chrome: leave room for notches/home indicators. */
+body {
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px)
+    env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+.site-header nav { flex-wrap:wrap; align-items:center; }
+.site-header #pwa-install { color:inherit; font:inherit; }
+.pwa-tools { max-width:1600px; margin:0 auto; padding:0 4vw; }
+.pwa-help { margin-top:16px; padding:18px; max-width:650px; }
+.pwa-help p { margin-bottom:8px; }
+.pwa-tools > .notice { margin-top:12px; }
+.pwa-update { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.pwa-update p { flex:1 1 240px; margin:0; }
+.offline-page { min-height:100vh; min-height:100dvh; display:grid; place-items:center; }
+.offline-card { max-width:620px; margin:24px; padding:32px; }
+.offline-card img { margin-bottom:20px; border-radius:18px; }
+.offline-card h1 { font-size:clamp(1.8rem,5vw,2.5rem); margin-bottom:20px; }
+@media(max-width:700px) {
+  .site-header nav { gap:4px 18px; }
+  .pwa-tools { padding:0 14px; }
+  /* Prevent iOS focus zoom without disabling pinch-to-zoom accessibility. */
+  input.form-control,select.form-select { font-size:16px; }
+  .offline-card { margin:16px; padding:24px; }
+}

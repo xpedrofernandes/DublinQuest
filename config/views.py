@@ -5,11 +5,13 @@ from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
+from django.views.decorators.cache import cache_control
 
 logger = logging.getLogger(__name__)
 
 
 @require_safe
+@cache_control(private=True, no_store=True)
 def explore(request):
     return render(request, "explore.html")
 

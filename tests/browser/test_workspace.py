@@ -13,7 +13,9 @@ CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/M
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME, headless=True)
-        context = browser.new_context(viewport={'width':1440, 'height':1050})
+        # Compare settled geometry, not an arbitrary frame of smooth scrolling.
+        # The main browser suite still exercises the normal motion preference.
+        context = browser.new_context(viewport={'width':1440, 'height':1050}, reduced_motion='reduce')
         tile = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII=')
         context.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=tile))
         page = context.new_page()

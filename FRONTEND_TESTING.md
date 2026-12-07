@@ -277,3 +277,112 @@ responsive overflow and saved-route caching are checked independently.
 Generate a quest and open a numbered marker. Mark it visited from the popup; its number remains visible beside a checkmark. The first unchecked stop has an orange ring and arrow. Mark stops 1 and 3 out of order: only incoming legs Start → 1 and 2 → 3 turn grey; stop 2 becomes next. Undo a visit to restore that leg's colour. Journey cards and progress must agree. Expand “Leg colours” for numbered leg labels; grey indicates a destination reported visited, never verified travel.
 
 Reopen the saved quest and check states persist. Visits, map pan/zoom and route-view toggles must not send another walking-route request (Chrome Network panel). Regeneration resets progress and invalidates the old route. Without routing, the dashed sequence remains usable. Shared mapped streets can overlap; hover a line for its leg label.
+
+## PWA installation and offline testing
+
+The PWA uses the existing Django/Leaflet interface. Service worker and manifest
+implementation go beyond the supplied mobile lab's localStorage example to meet
+CA2's chosen PWA option; no Cordova or new runtime framework is needed.
+
+### Install and open
+
+Use the reviewed PWA branch and rebuild with the README commands. On a desktop,
+`http://localhost:8000/` is a secure-context exception suitable for development.
+On a phone, use the actual deployed **HTTPS** URL. An HTTP LAN URL such as
+`http://192.168.x.x:8000/` does not provide the required secure context. Do not
+publish the local database or pgAdmin to make the app reachable.
+
+- **Android Chrome:** visit the HTTPS site, allow the first online visit to finish,
+  then use **Install app** if a browser prompt is offered. Otherwise use Chrome's
+  menu → **Add to Home screen / Install**. Confirm and open the DublinQuest icon.
+- **iOS Safari:** visit the HTTPS site, use **Share → Add to Home Screen**, keep
+  **Open as Web App** enabled if offered, then **Add**. Open the new icon. Safari
+  may offer instructions rather than Chrome's in-page installation prompt.
+- Verify the name/icon, standalone window, portrait/landscape layout and map
+  controls. Build a quest, use mobile next/undo/full journey, rename/regenerate
+  with their existing confirmation dialogs, close/reopen and check saved progress.
+  The installed app may have storage separate from the browser; it is not a
+  cross-browser account or recovery mechanism. No GPS permission is requested yet.
+
+These are manual device checks, not claims that Android/iOS installation has been
+performed. Install prompts and wording vary by browser/version. References:
+[MDN installability](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable),
+[Apple Home Screen web apps](https://support.apple.com/guide/iphone/iphea86e5236/ios).
+
+### Offline boundaries and updates
+
+1. Visit online first. In Chrome DevTools → Application, inspect the manifest
+   (192/512 PNG icons and standalone), active root-scoped worker and Cache Storage.
+   Expect one `dublinquest-public-<version>` cache containing only allowlisted
+   `/static/` URLs and `/offline/`. No root HTML, `/api/`, `/admin/`, CSRF/session
+   responses, ORS results or external OSM URLs should appear.
+2. Generate a temporary quest and mark one stop. Toggle network offline. The page
+   shows a connection notice. Attempt another visit: saving fails visibly, with
+   the original progress retained. Changes are not queued or silently synchronized.
+3. Reload while offline: the branded generic page explains that quests/map data
+   need connectivity. It must not display a previous guest's quest. Its styles and
+   icon should load offline. It is not an offline map or saved-tour viewer.
+4. Reconnect and use **Try again**. Reopen the saved quest: only successfully saved
+   visits remain. Confirm normal searches, session ownership and walking fallback
+   still work. DevTools **Bypass for network** must be disabled when testing the
+   worker itself; inspect actual OSM tiles separately with normal browser caching.
+5. For a subsequent reviewed release, the new worker waits while an old app window
+   is open. An update notice offers **Update app**. Decline to continue; accept to
+   reload, losing only unsaved form choices. A busy quest mutation blocks that
+   reload until the action finishes. Closing all app windows also lets the new
+   worker activate normally. Old caches with this app's public-cache prefix are
+   removed; unrelated caches are retained.
+6. If troubleshooting an old version, first inspect the worker/update notice.
+   Unregistering the worker and deleting just its Cache Storage entry resets its
+   offline assets. Do not clear cookies/site data casually: that can lose guest
+   access. Rollback may present as another waiting app update; coordinate it with
+   the deployment rollback guide.
+
+The public asset URLs are hashed by WhiteNoise; the worker's cache version also
+includes its own source and offline template. It does not force an automatic
+reload during an active page. Online navigation is network-only, not cache-first.
+Admin/login/health/API requests and all non-GET/external requests bypass worker
+handling. `navigator.onLine` supplies only a connection hint; actual API failures
+still use the existing error messages.
+
+### Automated checks
+
+Django tests run inside Docker:
+
+```bash
+docker compose run --rm -T web python manage.py test config.test_pwa --keepdb
+```
+
+For browser tests only, use an isolated host Python environment with Playwright
+and an existing Chrome installation (these are not application dependencies):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install playwright
+.venv/bin/python tests/browser/test_pwa.py
+.venv/bin/python tests/browser/test_explore.py
+.venv/bin/python tests/browser/test_workspace.py
+```
+
+On Windows, use `.venv\Scripts\python.exe` and set `DQ_CHROME` to the actual Chrome
+executable. `DQ_TEST_URL` defaults to `http://localhost:8000`; use only a test target
+where temporary quest creation/deletion is approved. The PWA suite requires local
+HTTP Docker: its loopback-only proxy simulates a worker release without changing
+the application. No downloaded Playwright browser is necessary when Chrome is
+available. The PWA suite uses a disposable
+Chrome profile, real service workers and Cache Storage, real Django/PostGIS API
+requests, and mocked OSM/routing responses. It cleans up only its own quest.
+
+The tests cover manifest/icons, registration and scope, cached asset boundaries,
+Chrome installability diagnostics, CSRF/ownership, progress, offline failure and
+reconnection, worker updates and viewport changes. They do not prove physical
+Android/iOS installation, native standalone behavior, live tile imagery, provider
+availability, mobile battery performance or a deployed HTTPS trust boundary.
+
+Verified locally on 7 December 2026: all 73 Django/PostGIS tests and the three
+browser suites above passed. Chrome reported no manifest or installability errors.
+The focused workspace suite uses reduced motion to measure settled map geometry;
+the main browser suite retains normal motion. Desktop, tablet, mobile and landscape
+checks passed with mocked tiles/routing. This Chrome build could not emulate
+standalone display mode, so installation and standalone behavior remain device
+checks.

@@ -36,6 +36,16 @@ The three Docker services are **`web`** (Django and static files), **`db`** (Pos
 
 ## Security and limits
 
+The PWA adds a same-origin manifest, branded icons and a root-scoped service worker.
+`config/pwa.py` generates the public asset allowlist using WhiteNoise's hashed
+URLs. Installation precaches those files and `/offline/`; navigation to `/` uses
+the network and falls back to that generic page on network failure. No online page,
+API/session response, admin content, routing response or external tile is written
+to Cache Storage. `static/js/pwa.js` handles installation help, connection hints and
+user-approved updates. Quest data remains in PostGIS with the existing ownership
+and CSRF rules. This stage does not provide offline quests, write synchronization
+or GPS tracking. See [PWA testing](FRONTEND_TESTING.md#pwa-installation-and-offline-testing).
+
 Every guest object lookup is filtered by the owner UUID held in the server-side session, including routing. Anonymous unsafe requests explicitly enforce CSRF. Staff spatial CRUD uses session authentication, staff permissions, geometry validation and atomic updates; park edits synchronize their representative Place. Protected references prevent deleting attractions used by quests. Staff CRUD is provided by the authenticated DRF browsable interface, not custom Django-admin model screens.
 
 Input geometry is strict 2D GeoJSON; source attribution and owner fields are not client-writable. SQL buffer arguments are parameterized. ORM filtering, escaped text/DOM construction, bounded parameters, no-store quest responses and same-origin requests reduce common injection/data-leak risks. ORS responses are whitelisted; upstream error bodies and credentials are not relayed or logged by the routing helper.
