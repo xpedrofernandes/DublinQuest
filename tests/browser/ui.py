@@ -1,10 +1,31 @@
-"""Navigate the real workspace controls before testing contextual content.
+"""Shared browser helpers for fixture safety, contrast and workspace navigation.
 
 These helpers do not change DOM visibility, API responses or application state
 outside the same buttons available to a visitor.
 """
-
+import base64
+import os
 import re
+from urllib.parse import urlsplit
+
+CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+TILE = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII=')
+
+
+def disposable_base():
+    """Require deliberate opt-in to a loopback fixture server, never a public site."""
+    url = os.environ.get('DQ_TEST_URL', '').rstrip('/')
+    target = urlsplit(url)
+    if (os.environ.get('DQ_DISPOSABLE_TEST_DB') != '1' or target.scheme != 'http'
+            or target.hostname not in ('localhost', '127.0.0.1')
+            or target.port in (None, 80, 8000) or target.username or target.password
+            or target.path or target.query or target.fragment):
+        raise ValueError('Use the disposable time_server.py fixture with DQ_TEST_URL=http://localhost:8001 and DQ_DISPOSABLE_TEST_DB=1. Normal local and production targets are refused.')
+    return url
+
+
+def idle(page):
+    page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
 
 
 def text_contrast(colors):
@@ -56,7 +77,9 @@ def walking_ready(page):
 
 def planning(page, step):
     """Use visible Back/Continue controls, retaining real form validation."""
-    current = lambda: int(page.locator('#planning-steps [aria-current="step"]').inner_text().split(' · ')[0])
+    def current():
+        return page.locator('#planning-steps li').evaluate_all(
+            "items => items.findIndex(item => item.getAttribute('aria-current') === 'step') + 1")
     while current() > step:
         page.locator('#planning-back').click()
     while current() < step:

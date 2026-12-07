@@ -6,7 +6,7 @@ Saved quest assertions use the real session-owned Django API.
 import base64
 import os
 from playwright.sync_api import sync_playwright
-from ui import planning, edit, itinerary, follow, walking_ready
+from ui import planning, edit, itinerary, walking_ready
 
 BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8001').rstrip('/')
 CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')

@@ -197,7 +197,6 @@ progress::-moz-progress-bar { background:var(--forest); }
 .quest-action-bar:not(.tracking) #live-check-in,.quest-action-bar.complete #live-check-in { display:none; }
 #live-toggle { background:var(--forest); color:var(--surface); }
 #live-toggle:hover { background:#205f47; }
-#open-journey { display:none; }
 body[data-journey-view="itinerary"] #quest-action-bar .next-actions { display:none; }
 #journey-details > summary { display:block; min-height:44px; align-content:center; font-size:.78rem; font-weight:700; cursor:pointer; }
 .journey-heading { display:none; }

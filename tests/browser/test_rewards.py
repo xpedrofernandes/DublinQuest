@@ -3,14 +3,11 @@
 Use a disposable populated database: quest deletion intentionally keeps rewards.
 Only map tiles/routing are mocked. No simulation control is shipped in the app.
 """
-import base64
-import os
 
 from playwright.sync_api import sync_playwright
-from ui import planning, itinerary, follow, walking_ready, edit
+from ui import CHROME, TILE, disposable_base, idle, planning, itinerary, follow, walking_ready, edit
 
-BASE = os.environ.get('DQ_TEST_URL','http://localhost:8000').rstrip('/')
-CHROME = os.environ.get('DQ_CHROME','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+BASE = disposable_base()
 
 
 def main():
@@ -18,8 +15,7 @@ def main():
         browser = p.chromium.launch(executable_path=CHROME,headless=True)
         context = browser.new_context(viewport={'width':390,'height':844},has_touch=True,
             is_mobile=True,reduced_motion='reduce',permissions=['geolocation'])
-        tile = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII=')
-        context.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=tile))
+        context.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=TILE))
         page = context.new_page()
         errors, route_calls, created, reward_responses = [], [], [], []
         page.on('pageerror',lambda e:errors.append(str(e)))
@@ -33,7 +29,6 @@ def main():
                 'warnings':[],'waypoints':[],'notice':'Mock pedestrian route.'})
 
         page.route('**/walking-route/',walking)
-        def idle():page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
         def status():return context.request.get(BASE+'/api/rewards/').json()
         def quest_data(quest):return context.request.get(f"{BASE}/api/adventures/{quest['id']}/").json()
 
@@ -49,8 +44,10 @@ def main():
             page.locator('#adventure-title').fill(title)
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
                 planning(page, 3)
-                page.locator('#generate').click();idle()
-            quest = response.value.json();created.append(quest['id'])
+                page.locator('#generate').click()
+                idle(page)
+            quest = response.value.json()
+            created.append(quest['id'])
             assert len(quest['stops'])==5
             walking_ready(page)
             return quest
@@ -61,19 +58,23 @@ def main():
             if page.locator('#live-toggle').inner_text()=='Start tracking':page.locator('#live-toggle').click()
             page.wait_for_function("!document.querySelector('#live-check-in').disabled")
             page.once('dialog',lambda d:d.accept())
-            page.locator('#live-check-in').click();idle()
+            page.locator('#live-check-in').click()
+            idle(page)
 
         try:
-            page.goto(BASE);idle()
+            page.goto(BASE)
+            idle(page)
             page.evaluate('navigator.serviceWorker.ready')
             page.wait_for_function('navigator.serviceWorker.controller !== null')
             assert page.locator('#total-xp').inner_text()=='0 XP'
             art = generate('public_art','Rewards art test — temporary')
             # Manual progress earns nothing and carries no current GPS evidence.
-            page.locator('#quick-visit').click();idle()
+            page.locator('#quick-visit').click()
+            idle(page)
             assert status()['total_xp']==0
             assert not quest_data(art)['stops'][0]['gps_checked_in']
-            page.locator('#quick-undo').click();idle()
+            page.locator('#quick-undo').click()
+            idle(page)
             for index,stop in enumerate(art['stops'],1):
                 arrive(stop)
                 expected=index*10+(25 if index==5 else 0)
@@ -94,7 +95,8 @@ def main():
 
             # Unvisit/recheck the last stop without awarding another reward.
             itinerary(page)
-            page.locator('#stop-list input').last.uncheck();idle()
+            page.locator('#stop-list input').last.uncheck()
+            idle(page)
             follow(page)
             arrive(art['stops'][-1])
             assert status()['total_xp']==75
@@ -112,7 +114,8 @@ def main():
             edit(page)
             page.once('dialog',lambda d:d.accept())
             planning(page, 3)
-            page.locator('#apply-regenerate').click();idle()
+            page.locator('#apply-regenerate').click()
+            idle(page)
             walking_ready(page)
             regenerated = quest_data(repeated)
             assert regenerated['progress']['visited']==0
@@ -128,10 +131,12 @@ def main():
             # Delete the earned quest through the real UI; awards must survive.
             itinerary(page)
             page.once('dialog',lambda d:d.accept())
-            page.locator('#delete-adventure').click();idle()
+            page.locator('#delete-adventure').click()
+            idle(page)
             created.remove(heritage['id'])
             assert status()['total_xp']==125
-            page.reload();idle()
+            page.reload()
+            idle(page)
             assert page.locator('#total-xp').inner_text()=='125 XP'
             page.locator('[data-activity="discoveries"]').click()
             assert page.locator('.achievement-card.unlocked').count()==4
@@ -142,7 +147,8 @@ def main():
             assert reward_responses and not any(reward_responses)
             assert not page.evaluate("async () => {for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) if (r.url.includes('/api/')) return true; return false;}")
             page.route('**/api/rewards/',lambda r:r.fulfill(status=503,json={'detail':'Test outage'}))
-            page.reload();idle()
+            page.reload()
+            idle(page)
             page.locator('[data-activity="discoveries"]').click()
             page.wait_for_function("document.querySelector('#rewards-status').textContent.includes('could not load')")
             page.locator('[data-activity="explore"]').click()
@@ -151,10 +157,12 @@ def main():
             assert page.locator('#generate').is_enabled()
             page.unroute('**/api/rewards/')
             page.locator('[data-activity="discoveries"]').click()
-            page.locator('#refresh-rewards').click();idle()
+            page.locator('#refresh-rewards').click()
+            idle(page)
             assert page.locator('#total-xp').inner_text()=='125 XP'
-            other = browser.new_context();other_page=other.new_page()
-            other.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=tile))
+            other = browser.new_context()
+            other_page=other.new_page()
+            other.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=TILE))
             other_page.goto(BASE);other_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             assert other_page.locator('#total-xp').inner_text()=='0 XP'
             other.close()
@@ -164,7 +172,8 @@ def main():
             token=context.request.get(BASE+'/api/session/').json()['csrfToken']
             for quest_id in created:
                 assert context.request.delete(f'{BASE}/api/adventures/{quest_id}/',headers={'X-CSRFToken':token}).status==204
-            context.close();browser.close()
+            context.close()
+            browser.close()
 
 
 if __name__=='__main__':

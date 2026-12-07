@@ -488,7 +488,7 @@
     $('adventure-progress').value = adventure.progress.percent;
     $('completion').hidden = !adventure.progress.complete;
     const gpsVisits = adventure.stops.filter(stop => stop.visited && stop.gps_checked_in).length;
-    $('completion-detail').textContent = `${adventure.stops.length} of ${adventure.stops.length} stops visited · ${gpsVisits} GPS-assisted check-ins. Saved in this browser.`;
+    $('completion-detail').textContent = `${adventure.stops.length} of ${adventure.stops.length} stops visited · ${gpsVisits} GPS-assisted check-ins. Saved for this browser session.`;
     $('journey-link').hidden = false;
     // "Next" is the first unchecked stop in the sequence, never GPS position.
     const nextStop = adventure.stops.find(stop => !stop.visited);
@@ -877,7 +877,6 @@
     $('return-quest').addEventListener('click', () => renderAdventure(state.adventure, true, true));
     $('apply-regenerate').addEventListener('click', () => $('regenerate').click());
     $('quest-data').addEventListener('click', () => showActivity('spatial'));
-    $('open-journey').addEventListener('click', () => showJourney('itinerary'));
     mobileLayout.addEventListener('change', () => { mobileView = 'split'; arrangeQuest(); });
     // Standalone mode, orientation changes and mobile browser chrome can resize
     // the map without a new quest. Recalculate tiles without changing its centre.

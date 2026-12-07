@@ -114,7 +114,11 @@
           <p class="progress-disclaimer">Manual visits and GPS-assisted check-ins both count. Neither proves physical attendance.</p>
         </div>
         </div>
-<div class="journey-toolbar"><button id="follow-view" type="button" class="text-button" aria-pressed="true">Next stop</button><button id="itinerary-view" type="button" class="text-button" aria-pressed="false">Itinerary</button><button id="edit-quest" type="button" class="btn btn-outline-dark">Edit quest</button></div>
+        <div class="journey-toolbar">
+          <button id="follow-view" type="button" class="text-button" aria-pressed="true">Next stop</button>
+          <button id="itinerary-view" type="button" class="text-button" aria-pressed="false">Itinerary</button>
+          <button id="edit-quest" type="button" class="btn btn-outline-dark">Edit quest</button>
+        </div>
         <div id="quest-content" class="panel-scroll">
         <div id="journey-next-slot">
           <section id="quest-guidance" class="quest-guidance" aria-label="Your next step" hidden>
@@ -132,8 +136,25 @@
         <details id="journey-details" open><summary>Journey &amp; quest options</summary>
         <div class="journey-heading"><h3>Your quest journey</h3><span>One discovery at a time</span></div>
         <ol id="stop-list" class="stop-list"></ol>
-        <div class="adventure-actions"><button id="quest-data" type="button" class="text-button">Spatial tools</button><button id="regenerate" type="button" class="btn btn-outline-dark">Regenerate with form settings</button><button id="rename" type="button" class="text-button">Rename</button><button id="delete-adventure" type="button" class="text-button danger">Delete adventure</button></div></details>
-        </div><div id="quest-action-bar" class="quest-action-bar">          <div class="live-actions"><button id="live-toggle" type="button" class="btn btn-outline-dark">Start tracking</button><button id="live-recenter" type="button" class="text-button" disabled>Show my location</button><button id="live-check-in" type="button" class="btn btn-quest" disabled>Confirm GPS check-in</button></div><div class="next-actions"><button id="quick-visit" type="button" class="text-button">Mark next stop visited</button><button id="quick-undo" type="button" class="text-button" hidden>Undo last mark</button><button id="open-journey" type="button" class="text-button">Full journey</button></div></div>
+          <div class="adventure-actions">
+            <button id="quest-data" type="button" class="text-button">Spatial tools</button>
+            <button id="regenerate" type="button" class="btn btn-outline-dark">Regenerate with form settings</button>
+            <button id="rename" type="button" class="text-button">Rename</button>
+            <button id="delete-adventure" type="button" class="text-button danger">Delete adventure</button>
+          </div>
+        </details>
+        </div>
+        <div id="quest-action-bar" class="quest-action-bar">
+          <div class="live-actions">
+            <button id="live-toggle" type="button" class="btn btn-outline-dark">Start tracking</button>
+            <button id="live-recenter" type="button" class="text-button" disabled>Show my location</button>
+            <button id="live-check-in" type="button" class="btn btn-quest" disabled>Confirm GPS check-in</button>
+          </div>
+          <div class="next-actions">
+            <button id="quick-visit" type="button" class="text-button">Mark next stop visited</button>
+            <button id="quick-undo" type="button" class="text-button" hidden>Undo last mark</button>
+          </div>
+        </div>
       </section>
     <section class="map-and-results" aria-label="Map and adventure results">
 

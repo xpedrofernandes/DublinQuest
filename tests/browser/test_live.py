@@ -3,15 +3,11 @@
 Playwright supplies location/permissions only in its disposable browser context.
 No simulation controls or test coordinates are added to the application.
 """
-import base64
-import os
 
 from playwright.sync_api import sync_playwright
-from ui import planning, itinerary, follow, edit
+from ui import CHROME, TILE, disposable_base, idle, planning, itinerary, follow, edit
 
-BASE = os.environ.get('DQ_TEST_URL', 'http://localhost:8000').rstrip('/')
-CHROME = os.environ.get('DQ_CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
-TILE = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII=')
+BASE = disposable_base()
 
 # Instrument the real API to count active watches; simulated errors stay test-only.
 WATCH_COUNTS = """(() => {
@@ -47,8 +43,6 @@ def main():
             route.fulfill(json={'status':'unavailable','detail':'Test fallback: routing is unavailable.'})
 
         page.route('**/walking-route/', walking)
-        def idle():
-            page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
 
         def data():
             return context.request.get(f'{BASE}/api/adventures/{created[0]}/').json()
@@ -62,10 +56,11 @@ def main():
             title = context.request.get(f'{BASE}/api/adventures/{quest_id}/').json()['title']
             page.locator('[data-activity="saved"]').click()
             page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
-            idle()
+            idle(page)
 
         try:
-            page.goto(BASE); idle()
+            page.goto(BASE)
+            idle(page)
             page.evaluate('navigator.serviceWorker.ready')
             page.wait_for_function('navigator.serviceWorker.controller !== null')
             planning(page, 1)
@@ -74,8 +69,10 @@ def main():
             page.locator('#adventure-title').fill('Live GPS browser test — temporary')
             with page.expect_response(lambda r:r.url.endswith('/api/adventures/') and r.request.method=='POST') as response:
                 planning(page, 3)
-                page.locator('#generate').click(); idle()
-            quest = response.value.json(); created.append(quest['id'])
+                page.locator('#generate').click()
+                idle(page)
+            quest = response.value.json()
+            created.append(quest['id'])
             assert len(quest['stops']) == 5
             page.wait_for_function("document.querySelector('#route-type').textContent === 'Straight-line sequence'")
             assert page.evaluate('window.__gps.starts') == 0  # Permission isn't used until requested.
@@ -89,7 +86,8 @@ def main():
             assert page.locator('#live-check-in').is_disabled()
             distant_distance = page.locator('#live-distance').inner_text()
             page.locator('#mobile-map').click()
-            page.locator('#fit-map').click();page.wait_for_timeout(300)
+            page.locator('#fit-map').click()
+            page.wait_for_timeout(300)
             old_marker = page.locator('path[fill="#126b9a"][stroke="#ffffff"]').get_attribute('d')
             token = context.request.get(BASE+'/api/session/').json()['csrfToken']
             stop_url = f"{BASE}/api/adventures/{quest['id']}/stops/{first['id']}/check-in/"
@@ -160,7 +158,8 @@ def main():
             page.locator('#live-toggle').click()
             assert page.evaluate('window.__gps.active.size') == 0
             assert pending_check_in
-            pending_check_in.pop().continue_(); idle()
+            pending_check_in.pop().continue_()
+            idle(page)
             page.unroute('**/check-in/')
             assert data()['progress']['visited'] == 1
             assert page.locator('#next-label').inner_text() == 'UP NEXT · STOP 02'
@@ -180,15 +179,18 @@ def main():
 
             # Out-of-order manual marking/undo updates the same live next destination.
             itinerary(page)
-            page.locator('#stop-list input').last.check(); idle()
+            page.locator('#stop-list input').last.check()
+            idle(page)
             assert data()['progress']['visited'] == 2
-            page.locator('#stop-list input').last.uncheck(); idle()
+            page.locator('#stop-list input').last.uncheck()
+            idle(page)
             assert data()['progress']['visited'] == 1
             for index, stop in enumerate(quest['stops'][1:],2):
                 move(stop)
                 page.wait_for_function("!document.querySelector('#live-check-in').disabled")
                 page.once('dialog',lambda d:d.accept())
-                page.locator('#live-check-in').click(); idle()
+                page.locator('#live-check-in').click()
+                idle(page)
                 assert data()['progress']['visited'] == index
             assert data()['progress']['complete']
             assert check_in_responses and not any(check_in_responses)
@@ -201,7 +203,9 @@ def main():
             assert len(route_calls) == 1
             print('PASS: emulated movement, accuracy/errors, one watcher, PostGIS rejection/acceptance, CSRF/ownership, complete real-data quest and no rerouting',flush=True)
 
-            page.reload(); idle(); open_saved(quest['id'])
+            page.reload()
+            idle(page)
+            open_saved(quest['id'])
             itinerary(page)
             assert 'GPS-assisted check-in' in page.locator('#stop-list li').first.inner_text()
             assert '5 GPS-assisted check-ins' in page.locator('#completion-detail').inner_text()
@@ -215,7 +219,8 @@ def main():
             assert page.evaluate('window.__gps.active.size') == 0
             page.once('dialog',lambda d:d.accept())
             planning(page, 3)
-            page.locator('#apply-regenerate').click(); idle()
+            page.locator('#apply-regenerate').click()
+            idle(page)
             assert '0 / 5 visited' in page.locator('#live-progress').inner_text()
             assert page.locator('#live-check-in').is_disabled()
             assert data()['stops'][0]['id'] != first['id']
@@ -228,7 +233,8 @@ def main():
             assert second.status == 201
             second_id = second.json()['id']; created.append(second_id)
             page.locator('[data-activity="saved"]').click()
-            page.locator('#refresh-saved').click(); idle()
+            page.locator('#refresh-saved').click()
+            idle(page)
             page.locator('[data-activity="explore"]').click()
             move(data()['stops'][0]); page.locator('#live-toggle').click()
             page.wait_for_function('window.__gps.active.size === 1')
@@ -273,8 +279,10 @@ def main():
             unsupported.add_cookies(context.cookies())
             unsupported.add_init_script("Object.defineProperty(navigator,'geolocation',{value:undefined})")
             unsupported.route('https://tile.openstreetmap.org/**',lambda r:r.fulfill(content_type='image/png',body=TILE))
-            no_page = unsupported.new_page(); no_page.route('**/walking-route/',walking)
-            no_page.goto(BASE); no_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
+            no_page = unsupported.new_page()
+            no_page.route('**/walking-route/',walking)
+            no_page.goto(BASE)
+            no_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
             no_page.locator('[data-activity="saved"]').click()
             no_page.locator('#saved-list article').filter(has_text=title).get_by_role('button',name='Open adventure').click()
             no_page.wait_for_function("!document.querySelector('main').hasAttribute('aria-busy')")
@@ -287,7 +295,8 @@ def main():
             token = context.request.get(BASE+'/api/session/').json()['csrfToken']
             for quest_id in created:
                 assert context.request.delete(f'{BASE}/api/adventures/{quest_id}/',headers={'X-CSRFToken':token}).status == 204
-            context.close();browser.close()
+            context.close()
+            browser.close()
 
 
 if __name__ == '__main__':
