@@ -1,6 +1,14 @@
 # DublinQuest architecture
 
-DublinQuest is one conventional Django project with two apps: `places` owns the imported attractions, park boundaries, staff CRUD and spatial searches; `adventures` owns selection, saved quests and guest progress. Django's model/template/view structure fulfils the brief's MVC separation: models store data, views coordinate requests, and templates plus JavaScript provide presentation.
+DublinQuest uses one Django project with two apps. `places` handles imported
+attractions, park boundaries, staff CRUD and spatial searches. `adventures`
+handles quest selection, saved progress, GPS check-ins and rewards. The browser
+uses the same APIs for the desktop interface and installed PWA.
+
+Models store data, Django/DRF views handle requests, and templates with JavaScript
+provide presentation. The diagram below shows local Docker Compose; on Render,
+the web image connects to a separate managed database rather than Compose
+services. See [cloud deployment](DEPLOYMENT.md) for that setup.
 
 ```mermaid
 flowchart LR
@@ -21,7 +29,7 @@ flowchart LR
     Raw -->|"dataset-specific management commands"| Web
 ```
 
-The three Docker services are **`web`** (Django and static files), **`db`** (PostgreSQL/PostGIS) and **`pgadmin`** (database management). All share the custom **`backend`** bridge network, with default subnet **172.28.40.0/24** configured through `DOCKER_SUBNET`. Only web and pgAdmin publish ports, both on `127.0.0.1`. Database and pgAdmin data survive container replacement through named volumes. No frontend build system, separate API server, task queue or locally hosted routing engine is required. A valid server-side ORS key is required for the intended pedestrian routes and walking distance/time estimates. With ORS unconfigured or unavailable, core quests/progress remain usable through straight-line fallback, which does not follow walkable streets or provide walking estimates. Map tiles require internet access.
+The three Docker services are **`web`** (Django and static files), **`db`** (PostgreSQL/PostGIS) and **`pgadmin`** (database management). All share the custom **`backend`** bridge network, with default subnet **172.28.40.0/24** configured through `DOCKER_SUBNET`. Only web and pgAdmin publish ports, both on `127.0.0.1`. Database and pgAdmin data survive container replacement through named volumes. No frontend build system, separate API server, task queue or locally hosted routing engine is required. A valid server-side ORS key is required for the intended pedestrian routes and walking distance/time estimates. Without ORS, distance quests use straight-line fallback, which does not follow walkable streets or provide walking estimates. New time quests require successful provider validation; existing saved quests and progress remain available. Map tiles require internet access.
 
 ## Request and data flow
 
@@ -32,7 +40,7 @@ The three Docker services are **`web`** (Django and static files), **`db`** (Pos
 5. Serializers transform copies to 4326 GeoJSON. Leaflet displays numbered markers, the distance buffer or time isochrone, and the sequence. Journey cards use the same API data, without reproducing spatial selection in JavaScript.
 6. Distance quests request a pedestrian overlay through an automatic, CSRF-protected owner-only POST after rendering. Django validates the ORS geometry, summaries, waypoint indices and snapping tolerance. Time quests reuse the route validated during generation. Neither mode replaces the stored straight-line geometry or moves attraction markers.
 7. The browser caches in-flight/success/failure routing results by quest geometry and stops for that page lifetime. Switching views or updating visits reuses them. Regeneration invalidates them. ORS `way_points` split the actual returned geometry into incoming legs; completed destinations grey their own leg. Equal indices produce no invented line.
-8. Visit updates are transactions on the session-owned quest. Map popups and journey checkboxes share one mutation function. Markers, progress, next discovery and route colours update only after the server accepts the change. Completion is self-reported.
+8. Visit updates are transactions on the session-owned quest. Map popups and journey checkboxes share one mutation function. Markers, progress, next discovery and route colours update only after the server accepts the change. Manual visits are self-reported; GPS-assisted visits are checked against reported coordinates, which remain spoofable.
 
 ## Security and limits
 

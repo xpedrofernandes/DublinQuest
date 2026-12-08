@@ -1,9 +1,13 @@
 # Cloud deployment — DublinQuest CA2
 
-The Render deployment uses the repository’s Docker image and managed
-PostgreSQL/PostGIS. The configuration, migration, smoke-test and rollback steps
-below apply to that deployment. Local tests alone do not establish that Render’s
-proxy or database is configured correctly.
+I used Render to make DublinQuest available over HTTPS for mobile exploration,
+PWA installation and browser geolocation. It builds and runs the Django Docker
+image, which connects to a separate managed PostgreSQL/PostGIS database through
+environment variables. Local Docker Compose instead starts Django, PostGIS and
+pgAdmin together; Compose does not manage the Render deployment.
+
+This guide covers setup, migrations, verification and rollback. Local tests
+check the application, while the public smoke tests check the deployed service.
 
 ## Current deployment and release procedure
 

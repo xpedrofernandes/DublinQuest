@@ -2,13 +2,32 @@
 
 ### Explore Dublin Your Way
 
-DublinQuest is a location-based exploration app for CMPU4058 — Advanced Web Mapping at TU Dublin. The idea is to help people discover Dublin through its street art, historic landmarks, public artworks and parks.
+DublinQuest is a location-based application I developed for CMPU4058 — Advanced
+Web Mapping at TU Dublin. It generates personalised walking adventures from a
+starting location, interests, and available time or distance, using Dublin City
+Council open data for street art, public art, heritage and parks.
 
-Instead of following a fixed tour, you choose where to start, what interests you, how far to explore and how many places to visit. DublinQuest uses those choices to put together an adventure on an interactive map.
+**[Try DublinQuest on Render](https://dublinquest.onrender.com/)** ·
+[Architecture](ARCHITECTURE.md) · [API](API.md) · [Deployment guide](DEPLOYMENT.md)
 
-Live application: **https://dublinquest.onrender.com**. The deployed commit is shown
-in Render’s Deploys page; it may differ from this checkout. See
-[deployment instructions](DEPLOYMENT.md) for configuration and release checks.
+### From CA1 to CA2
+
+In CA1, I built the spatial database, dataset imports, GeoDjango searches and
+interactive Leaflet map, together with distance-based adventure generation and
+saved quests. CA2 extends that foundation into live exploration:
+
+- Time-based adventures use openrouteservice isochrones and validated walking
+  routes to plan around a time budget.
+- Optional live GPS tracking and PostGIS-validated check-ins connect progress to
+  reported location; unique GPS discoveries earn XP and achievements.
+- A three-step planner includes browser geolocation, with dedicated mobile views
+  for the map, itinerary, next stop and planning.
+- The PWA supports installation and a limited offline fallback.
+- Render runs the Django Docker image with a separate managed PostgreSQL/PostGIS
+  database. Docker Compose remains the local setup.
+
+I kept the existing Django, Leaflet and JavaScript structure so these additions
+share the same spatial data, guest sessions and saved adventures.
 
 ## How it works
 
@@ -18,9 +37,11 @@ in Render’s Deploys page; it may differ from this checkout. See
 4. Follow your quest journey, mark stops as visited and keep track of your progress.
 
 The map shows your start, search area and numbered destinations alongside an
-ordered quest journey. Mark stops visited to update your progress; completion is
-self-reported, not GPS-verified. See [Your first adventure](#your-first-adventure)
-for the controls and mobile layout.
+ordered quest journey. You can mark visits manually or use GPS-assisted check-ins,
+which the backend validates against the attraction using PostGIS distance checks.
+Only GPS-assisted discoveries earn rewards. Browser coordinates can be spoofed,
+so neither method guarantees physical attendance. See
+[Your first adventure](#your-first-adventure) for the controls and mobile layout.
 
 **A valid HeiGIT/openrouteservice key is required for pedestrian routes, walking
 distances and estimated durations.** Without a successful routing response, the
@@ -56,9 +77,37 @@ offline fallback. See [Install on your phone](#install-on-your-phone).
 
 The project focuses on spatial searches, interactive mapping and a complete
 exploration flow. The three spatial searches can be demonstrated independently of
-quest generation. CA2 adds PWA installation, optional foreground GPS tracking and
-PostGIS-validated GPS-assisted check-ins. Route-based discovery is not implemented.
-Turn-by-turn navigation and AI remain outside the scope.
+quest generation. Pedestrian routes connect the selected stops, but the app does
+not search for additional attractions along a route corridor. Turn-by-turn
+navigation, background GPS tracking and AI remain outside the scope.
+
+## DublinQuest in Action
+
+These screenshots show the final CA2 interface supplied for submission. They are
+separate from the mocked browser-test captures in [the testing guide](FRONTEND_TESTING.md#mobile-view-regression-and-iphone-checks).
+
+### Desktop exploration
+
+![Desktop distance quest with an ordered itinerary beside the Dublin map and pedestrian route](screenshots/ca2/desktop-adventure.png)
+
+A distance-based quest keeps the itinerary beside the map, with numbered stops
+and estimated walking distance and duration.
+
+![Desktop time-based quest with three stops and a walking, visiting and buffer breakdown](screenshots/ca2/desktop-time-planning.png)
+
+Time planning shows the selected itinerary and its estimated walking, visiting
+and buffer time. This example returns three stops from seven requested; unused
+time is reported rather than implying an optimal or guaranteed schedule.
+
+### Mobile exploration
+
+| Review the plan | Follow the walking route |
+|---|---|
+| <img src="screenshots/ca2/mobile-planner.png" alt="Mobile planner at Step 3, reviewing the start, categories, radius and stop count" width="280"> | <img src="screenshots/ca2/mobile-map.png" alt="Mobile map with numbered destinations, coloured walking legs and walking estimates" width="280"> |
+| **Read the itinerary** | **Find the next stop** |
+| <img src="screenshots/ca2/mobile-itinerary.png" alt="Mobile itinerary with ordered stop cards and manual visit controls" width="280"> | <img src="screenshots/ca2/mobile-next-stop.png" alt="Mobile next-stop view with tracking off, Start tracking and manual visit actions" width="280"> |
+| **Track discoveries and achievements** | |
+| <img src="screenshots/ca2/mobile-discoveries.png" alt="Mobile Discoveries panel showing XP and progress towards locked achievements" width="280"> | |
 
 ## Running locally
 
@@ -78,7 +127,7 @@ using the PowerShell alternatives where shown.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/xpedrofernandes/DublinQuest.git
+git clone --branch ca2/time-adventures https://github.com/xpedrofernandes/DublinQuest.git
 cd DublinQuest
 ```
 
@@ -347,7 +396,8 @@ for development, but an ordinary HTTP LAN address does not qualify.
 The service worker caches only selected public interface assets and a generic
 offline page. Quests, sessions, API responses, walking routes and OSM tiles are
 not stored in that cache. Reconnect to load adventures or save progress; offline
-changes are not queued. An update waits for **Update app** or for all app windows
+changes are not queued. There is no full offline quest generation or map navigation,
+and no Cordova build or native APK. An update waits for **Update app** or for all app windows
 to close, rather than interrupting a quest. Saved progress stays on the server;
 unsaved form choices are lost on reload. Browser and installed-app storage can
 differ, so check which saved quests are visible after installation.
@@ -478,16 +528,12 @@ duration. See [routing tests](FRONTEND_TESTING.md#walking-route-verification) an
 - [User guide and browser checks](FRONTEND_TESTING.md)
 - [Data sources, licences and import decisions](DATA_SOURCES.md)
 
-### Part 1 application screenshots
+### Earlier CA1 screenshots
 
-These Part 1 captures predate the CA2 activity navigation, live tracking and
-achievement screens. They show real OpenStreetMap tiles. The desktop
-capture shows a pedestrian route with walking estimates; the tablet and mobile
-captures show the straight-line fallback with two stops marked visited.
-
-![Desktop quest journey alongside the interactive Dublin map](screenshots/desktop.png)
-![Tablet view with independently scrollable journey](screenshots/tablet.png)
-![Mobile map and compact next-discovery controls](screenshots/mobile.png)
+The [desktop](screenshots/desktop.png), [tablet](screenshots/tablet.png) and
+[mobile](screenshots/mobile.png) captures are retained as a record of CA1. They
+predate the CA2 navigation, tracking and achievements; the current interface is
+shown in [DublinQuest in Action](#dublinquest-in-action).
 
 ### Limitations
 

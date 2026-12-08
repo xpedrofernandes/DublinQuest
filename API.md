@@ -134,7 +134,7 @@ No account or staff login is required. `GET /api/session/` establishes a databas
 
 Generation validation uses the existing spatial API's finite/range/transformation checks. Radius: 250–5000 metres, desired stops: 1–10, one to four distinct supported category codes, nonblank title up to 120 characters. Unknown/server-owned fields, malformed input and no eligible results return HTTP 400. A valid request with fewer eligible locations saves the available stops and returns a warning; it never silently widens the radius. At least one stop is required to save a nonempty LineString. Missing/invalid CSRF returns HTTP 403 before mutation. A stop belonging to a different adventure returns HTTP 404 even if both adventures belong to the same guest. PUT is not supported: use PATCH to rename or POST regenerate to change criteria.
 
-Responses contain UUID id, title, start Point, radius_m, categories, requested_stops, search_area Polygon, path LineString, stops, progress, warnings, total_distance_m and sequence_notice. Geometry is EPSG:4326 GeoJSON, with 2157 storage. Every stop has id, position, a source-attributed Place Feature, straight-line distances from the start/previous stop, visited boolean and visited_at. The embedded Place's nullable distance_m remains the place API's optional annotation; use the explicit stop distance fields here. No owner UUID is exposed.
+Responses contain UUID id, title, start Point, radius_m, categories, requested_stops, search_area (Polygon in distance mode, null in time mode), path LineString, stops, progress, warnings, total_distance_m and sequence_notice. Geometry is EPSG:4326 GeoJSON, with 2157 storage. Every stop has id, position, a source-attributed Place Feature, straight-line distances from the start/previous stop, visited boolean and visited_at. The embedded Place's nullable distance_m remains the place API's optional annotation; use the explicit stop distance fields here. No owner UUID is exposed.
 
 Progress uses actual saved stop count: `{"visited":1,"total":5,"percent":20.0,"complete":false}`. Repeated visited=true preserves its original timestamp; false clears it. Completion means all actual stops are visited, including a shorter adventure saved with a warning. Rename preserves progress. Successful regeneration keeps adventure UUID/owner but replaces stop IDs, recomputes geometry/distances and resets visits; old stop URLs then return404. Failed regeneration leaves the previous adventure/stops/progress intact. Mutation transactions lock the owned Adventure row to serialize progress/regeneration/deletion on that adventure. Responses are private/no-store.
 
@@ -331,8 +331,8 @@ error text, metadata and credentials are never forwarded. A best-effort per-sess
 30-second cooldown limits repeated requests; it is not a global quota or abuse
 prevention system. All adventure responses retain private/no-store caching.
 
-The browser requests a route automatically after rendering a generated or opened
-adventure, without blocking its controls. Pending and completed results are
+For distance quests, the browser requests a route automatically after rendering a
+generated or opened adventure, without blocking its controls. Pending and completed results are
 cached in page memory by adventure/path/stops. Opening a saved adventure reuses
 its cached result; progress, zoom, pan and view toggles do not request routing.
 Switching adventures clears the visible overlay; regeneration or changed stops

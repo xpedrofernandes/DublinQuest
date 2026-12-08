@@ -262,7 +262,10 @@ responses and mock tiles; the time fixture returns a circular discovery polygon
 and straight test geometry with fixed duration/distance. These are deterministic
 test inputs, not evidence of live footpaths, street access or GPS accuracy.
 `test_pwa.py` uses a loopback proxy to vary worker versions without modifying the
-application. Screenshots are diagnostic output under the host temporary directory.
+application. Automated screenshots are diagnostic output under the host temporary directory;
+the linked mobile regression captures below also use mocked tiles and geometry.
+The final-application screenshots featured near the top of the README are supplied
+separately in `screenshots/ca2/`; they are not these automated test artefacts.
 
 Current execution results belong in the cleanup verification report, not in
 multiple competing “final” counts here. Physical Android/iOS installation,
