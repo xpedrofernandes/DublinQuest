@@ -396,8 +396,7 @@ for development, but an ordinary HTTP LAN address does not qualify.
 The service worker caches only selected public interface assets and a generic
 offline page. Quests, sessions, API responses, walking routes and OSM tiles are
 not stored in that cache. Reconnect to load adventures or save progress; offline
-changes are not queued. There is no full offline quest generation or map navigation,
-and no Cordova build or native APK. An update waits for **Update app** or for all app windows
+changes are not queued. An update waits for **Update app** or for all app windows
 to close, rather than interrupting a quest. Saved progress stays on the server;
 unsaved form choices are lost on reload. Browser and installed-app storage can
 differ, so check which saved quests are visible after installation.
@@ -538,8 +537,6 @@ shown in [DublinQuest in Action](#dublinquest-in-action).
 ### Limitations
 
 - Imported data is historical. Invalid/ambiguous records are quarantined, not silently repaired. The public-art CSV datum is an explicit WGS84 interpretation; dataset licence metadata does not identify a specific CC BY version.
-- Guest access depends on the browser session cookie (Django's default expiry is two weeks); clearing or losing it removes access to those quests. The database records are not transferred between browsers.
 - Radius measures distance from the start, not total walking distance. Stop order is deterministic and greedy, not an optimal pedestrian tour.
 - Walking routes depend on ORS credentials, service availability and mapped access. The [routing section](#pedestrian-routing) explains caching and the straight-line fallback; neither routes nor visit claims verify physical presence.
-- OSM imagery and Swagger UI assets need internet access. The normal interface assets and datasets are bundled. No offline tile download is provided.
 - Local Compose uses loopback HTTP; the Render deployment uses HTTPS. Production settings, release checks and hosting limitations are documented in [DEPLOYMENT.md](DEPLOYMENT.md).
