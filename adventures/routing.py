@@ -22,7 +22,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         # Never forward the Authorization header to a redirected host.
         return None
 
-
+# call ors routing api
 def walking_route(path, *, timeout=10):
     key = settings.ORS_API_KEY.strip()
     if not key:

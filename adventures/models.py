@@ -67,7 +67,7 @@ class AdventureStop(models.Model):
             models.CheckConstraint(condition=models.Q(distance_from_start_m__gte=0, distance_from_previous_m__gte=0), name="stop_distances_nonnegative"),
         ]
 
-
+# rewards storage
 class GuestRewards(models.Model):
     """One lockable reward identity per existing guest UUID; not a login account."""
     owner_uuid = models.UUIDField(primary_key=True, editable=False)

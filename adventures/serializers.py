@@ -116,7 +116,7 @@ class ProgressSerializer(serializers.Serializer):
     percent = serializers.FloatField()
     complete = serializers.BooleanField()
 
-
+# Serialize the adventure into an API response; JavaScript renders it with Leaflet.
 class AdventureSerializer(serializers.ModelSerializer):
     start = WGS84GeometryField("Point", read_only=True)
     search_area = WGS84GeometryField("Polygon", read_only=True)

@@ -133,8 +133,10 @@ class AdventureViewSet(viewsets.ModelViewSet):
             # Persist the cooldown even if a provider failure returns HTTP 503.
             request.session.save()
             return generate_time_adventure(start, values['categories'], int(values['time_budget_minutes']) * 60, values['stop_count'])
+        # distance mode algorithm
         return generate_adventure(start, values['categories'], values['radius_m'], values['stop_count'])
 
+    # save/store quest
     def store_generation(self, adventure, values, start, generated):
         # Callers wrap geometry and stop replacement in one atomic transaction.
         adventure.planning = generated.get("planning", {})
@@ -232,6 +234,7 @@ class AdventureViewSet(viewsets.ModelViewSet):
     @extend_schema(request=CheckInSerializer, responses=CheckInResultSerializer)
     @action(detail=True, methods=["post"], url_path=r"stops/(?P<stop_id>\d+)/check-in")
     @transaction.atomic
+    # gps check in integration
     def check_in(self, request, stop_id=None, **kwargs):
         adventure = self.get_object()  # Lock the same parent as manual progress/regeneration.
         stop = get_object_or_404(adventure.stops, pk=stop_id)

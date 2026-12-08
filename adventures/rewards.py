@@ -31,6 +31,7 @@ def reward_summary(owner):
 
 @transaction.atomic
 def award_check_in(adventure, stop):
+    # awarding rewards
     # The caller locks the adventure first. Lock this guest as well so check-ins
     # in DIFFERENT adventures cannot race on thresholds or first-completion bonus.
     GuestRewards.objects.get_or_create(owner_uuid=adventure.owner_uuid)

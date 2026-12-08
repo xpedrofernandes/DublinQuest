@@ -320,7 +320,7 @@
   }
   const metres = value => value >= 1000 ? `${(value / 1000).toFixed(2)} km` : `${Math.round(value)} m`;
   function icon(text, category = '', visited = false, next = false) {
-    // Only fixed labels, category codes and server-generated integers enter HTML.
+    // Only fixed labels/marker appearance, category codes and server-generated integers enter HTML.
     return L.divIcon({className: `quest-pin ${category} ${visited ? 'visited-pin' : next ? 'next-pin' : ''}`, html: `<span>${text}${visited ? ' ✓' : next ? ' ↗' : ''}</span>`, iconSize: [34, 34], iconAnchor: [17, 17]});
   }
   function popup(feature, title) {
@@ -329,6 +329,7 @@
     if (feature.properties.category === 'park') content.append(node('p', 'Representative point, not a verified entrance.'));
     return content;
   }
+  // draw marker
   function drawStart() {
     if (startMarker) map.removeLayer(startMarker);
     if (radiusLayer) map.removeLayer(radiusLayer);
@@ -337,6 +338,7 @@
     const point = [state.start.lat, state.start.lng];
     startMarker = L.marker(point, {icon: icon('S', 'start-pin'), title: 'Starting location', alt: 'Starting location', keyboard: true}).addTo(map).bindPopup(node('strong', state.start.name));
     if ($('planning-mode').value === 'time' && activity === 'explore') return;
+    // Draw the search-radius circle around the starting point.
     radiusLayer = L.circle(point, {radius: Number($('radius').value), color: '#58774b', weight: 1.5, dashArray: '5 6', fillOpacity: .045}).addTo(map);
   }
   function clearSpatial() {
@@ -354,6 +356,7 @@
     $('locate-start').removeAttribute('aria-busy');
     $('locate-start').disabled = state.busy;
   }
+  // locate me request
   function locateStart() {
     if (locatingStart || state.busy) return;
     if (!window.isSecureContext || !navigator.geolocation) {
@@ -526,6 +529,7 @@
       contentPopup.append(node('p', `${statusLabel}${stop.visited ? ' · visits do not prove physical attendance.' : ''}`));
       const visitButton = button(stop.visited ? 'Mark unvisited' : 'Mark visited', () => updateStop(adventure, stop, !stop.visited, null, true), 'btn btn-outline-dark popup-visit');
       contentPopup.append(visitButton);
+      // marker for stop/point
       const marker = L.marker([stopLat, stopLng], {
         icon: icon(stop.position, properties.category, stop.visited, isNext),
         title: `${stop.position}. ${properties.name} · ${statusLabel}`,
@@ -613,6 +617,8 @@
     $('walking-summary').hidden = true;
     $('walking-route').textContent = 'Show walking route';
   }
+
+  // show the actual walking route
   async function loadWalking(id, key) {
     state.walkingLoading = true;
     drawWalking();

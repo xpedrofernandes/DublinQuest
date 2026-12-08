@@ -7,7 +7,7 @@ from places.spatial import buffered_search_area, nearby_places
 
 SEQUENCE_NOTICE = "Straight-line suggested sequence, not pedestrian routing or walking directions. Park points are representative locations, not verified entrances."
 
-
+# generate quest
 def generate_adventure(start, categories, radius_m, stop_count, *, eligible_queryset=None):
     queryset = (eligible_queryset if eligible_queryset is not None else Place.objects.all()).filter(active=True, category__in=categories).exclude(park__active=False)
     candidates = []
@@ -36,6 +36,7 @@ def generate_adventure(start, categories, radius_m, stop_count, *, eligible_quer
             chosen.append(place)
             chosen_ids.add(place.pk)
 
+    # Order the selected stops using the nearest-next attraction.
     # Greedy nearest-next ordering over at most ten selected locations.
     ordered = []
     current = start

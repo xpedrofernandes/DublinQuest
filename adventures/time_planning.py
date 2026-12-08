@@ -129,6 +129,7 @@ def generate_time_adventure(start, categories, budget_s, stop_count):
             # A failed optional improvement must not discard an already validated tour.
             limited = True
             break
+        # validate route duration time
         total_s = route['duration_s'] + visit_s + buffer_s
         count = len(generated['stops'])
         acceptable_detour = (best is None or count != len(best[0]['stops'])
